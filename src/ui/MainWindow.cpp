@@ -1054,6 +1054,15 @@ void MainWindow::onLanguageAction(int index)
 void MainWindow::refreshToolIcons()
 {
     const QColor ink = theme::ThemeManager::instance().color(theme::TextSecondary);
+    const int px = theme::ThemeManager::instance().iconPx();
+
+    // 图标随字号一起缩放，否则放大字号后图标显得"缩水"
+    if (m_toolBar != nullptr)
+        m_toolBar->setIconSize(QSize(px, px));
+    if (m_refreshPortsButton != nullptr) {
+        m_refreshPortsButton->setFixedSize(px + 6, px + 6);
+        m_refreshPortsButton->setIconSize(QSize(px, px));
+    }
     if (m_saveAction != nullptr)
         m_saveAction->setIcon(toolicons::icon(toolicons::Save, ink));
     if (m_paneAction != nullptr)

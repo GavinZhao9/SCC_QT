@@ -89,6 +89,9 @@ public:
     int fontScale() const { return m_fontScale; }
     void setFontScale(int percent, bool persist = false);
 
+    // 工具栏图标边长：16px 基准，随字号同步放大/缩小（120% → 19px）
+    int iconPx() const;
+
     void applyNow();
 
 signals:

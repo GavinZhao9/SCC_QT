@@ -812,6 +812,12 @@ QString scaleFontSizes(const QString& sheet, int percent)
 
 } // namespace
 
+int ThemeManager::iconPx() const
+{
+    const int px = qRound(18.0 * m_fontScale / 100.0);
+    return qBound(16, px, 22);
+}
+
 void ThemeManager::setFontScale(int percent, bool persist)
 {
     // 90~120：再大 26px 的菜单/工具栏行高会被文字挤到贴边，再小中文笔画会糊
