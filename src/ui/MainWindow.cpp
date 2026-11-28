@@ -2891,14 +2891,16 @@ void MainWindow::onShowUsage()
 void MainWindow::onShowAbout()
 {
     const QString projectUrl = QString::fromLatin1(appinfo::ProjectUrl);
+    const QString repositoryUrl = QString::fromLatin1(appinfo::RepositoryUrl);
     const QString email = QString::fromLatin1(appinfo::Email);
     const QString body =
         QStringLiteral(
             "<h3>%1</h3>"
             "<p><b>当前版本：</b>%2</p>"
             "<p>基于 <a href=\"%3\">%3</a> 进行重构。</p>"
-            "<p><b>作者：</b>%4<br>"
-            "<b>邮箱：</b><a href=\"mailto:%5\">%5</a></p>"
+            "<p><b>当前工程仓库：</b><a href=\"%4\">%4</a></p>"
+            "<p><b>作者：</b>%5<br>"
+            "<b>邮箱：</b><a href=\"mailto:%6\">%6</a></p>"
             "<p>Qt 6 重构版，可用于同时监视多个串口并发送数据。</p>"
             "<p>相对原版 1.x 的主要变化：</p>"
             "<ul>"
@@ -2912,7 +2914,7 @@ void MainWindow::onShowAbout()
             "</ul>"
             "<p>报文文件格式为 UTF-8 纯文本，旧 RTF 文件可导入（有损）。</p>")
             .arg(QString::fromUtf8(appinfo::Name), QString::fromLatin1(appinfo::Version),
-                 projectUrl, QString::fromLatin1(appinfo::Author), email);
+                 projectUrl, repositoryUrl, QString::fromLatin1(appinfo::Author), email);
     QDialog dialog(this);
     dialog.setObjectName(QStringLiteral("aboutDialog"));
     dialog.setWindowTitle(QStringLiteral("关于 NSCC"));

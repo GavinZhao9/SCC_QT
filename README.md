@@ -2,6 +2,8 @@
 
 本仓库基于 [tyrhpx/SCC](https://github.com/tyrhpx/SCC.git) 进行 Qt 6 重构。
 
+当前工程仓库：[GavinZhao9/SCC_QT](https://github.com/GavinZhao9/SCC_QT.git)
+
 - 当前版本：`V1.0.0`
 - 作者：Gavin Zhao
 - 邮箱：JUNEFT99@163.com
@@ -109,7 +111,7 @@
 .\build.ps1 -NoGui          # 只编核心库与自测
 
 .\pack.ps1                  # 生成 out\NSCC-1.0.0-win64\ 和 .zip 便携包
-.\pack-single.ps1           # 生成 out\NSCC-OneFile.exe（单文件分发）
+.\pack-single.ps1           # 生成 out\NSCC-串口监视工具.exe（单文件分发）
 ```
 
 > Windows PowerShell 5.1 可能禁止运行脚本，必要时先执行
@@ -120,10 +122,10 @@
 - `build\bin\NSCC.exe` — 主程序
 - `build\bin\scc_selftest.exe` — 控制台自测
 - `out\NSCC-1.0.0-win64\` + `.zip` — 便携包（解压即用，无需安装 Qt）
-- `out\NSCC-OneFile.exe` — 单个自解压分发包，包含主程序、Qt、插件和 VC++ 运行库
+- `out\NSCC-串口监视工具.exe` — 单个自解压分发包，包含主程序、Qt、插件和 VC++ 运行库
 
 单文件版首次启动会解包到 `%LOCALAPPDATA%\NSCC\Runtime\<版本标识>`，之后直接复用。
-发给其他人时只需要发送 `NSCC-OneFile.exe`；程序仍从该 exe 启动，不会在桌面留下旁路文件。
+发给其他人时只需要发送 `NSCC-串口监视工具.exe`；程序仍从该 exe 启动，不会在桌面留下旁路文件。
 
 ## 自测与压测
 

@@ -9,7 +9,7 @@ $outDir = Join-Path $root 'out'
 $payloadName = 'NSCC-1.0.0-win64-single-payload'
 $payloadDir = Join-Path $outDir $payloadName
 $payloadZip = $payloadDir + '.zip'
-$singleExe = Join-Path $outDir 'NSCC-OneFile.exe'
+$singleExe = Join-Path $outDir 'NSCC-串口监视工具.exe'
 $buildDir = Join-Path $root 'build'
 $manifestPath = Join-Path $buildDir 'singlefile-manifest.txt'
 $resourcePath = Join-Path $buildDir 'singlefile-payload.rc'
@@ -71,7 +71,9 @@ Copy-Item $builtExe $singleExe -Force
 
 Write-Host '[4/4] clean temporary payload' -ForegroundColor Cyan
 $outRoot = [System.IO.Path]::GetFullPath($outDir).TrimEnd('\') + '\'
-foreach ($temporary in @($payloadDir, $payloadZip)) {
+$legacyExe = Join-Path $outDir 'NSCC-OneFile.exe'
+$legacySccExe = Join-Path $outDir 'SCC-OneFile.exe'
+foreach ($temporary in @($payloadDir, $payloadZip, $legacyExe, $legacySccExe)) {
     if (-not (Test-Path $temporary)) {
         continue
     }
