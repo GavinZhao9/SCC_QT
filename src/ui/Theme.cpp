@@ -491,7 +491,6 @@ QStatusBar {
     background-color: @BgChrome@;
     border-top: 1px solid @BorderBand@;
     min-height: 22px;
-    max-height: 22px;
     padding-right: 12px;
 }
 QStatusBar::item {

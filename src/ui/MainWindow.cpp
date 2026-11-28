@@ -218,13 +218,13 @@ void MainWindow::buildUi()
     rootLayout->addWidget(m_titleBar);
 
     m_menuBar = new QMenuBar(central);
-    m_menuBar->setFixedHeight(26);
+    m_menuBar->setMinimumHeight(26);
     rootLayout->addWidget(m_menuBar);
 
     // 工具栏①（图标行）由 buildToolBarRow() 创建并插入到这里
     m_toolBar = new QToolBar(central);
     m_toolBar->setObjectName(QStringLiteral("mainToolBar"));
-    m_toolBar->setFixedHeight(26);
+    m_toolBar->setMinimumHeight(26);
     m_toolBar->setIconSize(QSize(16, 16));
     m_toolBar->setMovable(false);
     m_toolBar->setFloatable(false);
@@ -245,7 +245,7 @@ void MainWindow::buildUi()
     m_configBar = new QWidget(central);
     m_configBar->setObjectName(QStringLiteral("configBar"));
     m_configBar->setAttribute(Qt::WA_StyledBackground, true);
-    m_configBar->setFixedHeight(26);
+    m_configBar->setMinimumHeight(26);
     rootLayout->addWidget(m_configBar);
 
     m_log = new LogView(central);
@@ -263,7 +263,7 @@ void MainWindow::buildUi()
     m_sendHeader = new QWidget(m_sendWrap);
     m_sendHeader->setObjectName(QStringLiteral("paneCaption"));
     m_sendHeader->setAttribute(Qt::WA_StyledBackground, true);
-    m_sendHeader->setFixedHeight(24);
+    m_sendHeader->setMinimumHeight(24);
     auto* headerLayout = new QHBoxLayout(m_sendHeader);
     headerLayout->setContentsMargins(8, 0, 12, 0); // 右缘与状态栏内容对齐
     headerLayout->setSpacing(4);
@@ -1045,8 +1045,10 @@ void MainWindow::refreshToolIcons()
     const QColor ink = theme::ThemeManager::instance().color(theme::TextSecondary);
     const int px = theme::ThemeManager::instance().iconPx();
 
-    // 图标尺寸显式落到每个按钮上，避免依赖布局推导（行高 - padding）把图标挤小
+    // 图标尺寸显式落到每个按钮上，避免依赖布局推导（行高 - padding）把图标挤小；
+    // 行高给最小高度而不是固定高度，图标变大时行跟着长，永远不会被裁掉
     if (m_toolBar != nullptr) {
+        m_toolBar->setMinimumHeight(qMax(26, px + 8));
         m_toolBar->setIconSize(QSize(px, px));
         const int buttonSide = px + 6;
         for (QToolButton* button : m_toolBar->findChildren<QToolButton*>()) {
