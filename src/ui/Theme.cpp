@@ -133,7 +133,7 @@ QMenuBar {
 QMenuBar::item {
     background: transparent;
     color: @TextSecondary@;
-    padding: 4px 10px;
+    padding: 4px 8px;
     border-radius: 4px;
     font-size: 12px;
 }
@@ -180,7 +180,7 @@ QMenu::indicator {
 #mainToolBar {
     background-color: @BgChrome@;
     border: none;
-    padding: 0 4px;
+    padding: 0 8px;
     spacing: 0;
 }
 #mainToolBar QToolButton {
@@ -485,14 +485,13 @@ QLabel#statusText[state="error"] {
 QLabel#countCell {
     color: @TextSecondary@;
     font-size: 11px;
-    font-family: "Cascadia Mono", "Consolas";
-    padding: 0 10px;
+    padding: 0 8px;
 }
 QLabel#lockCell {
     color: @TextTertiary@;
     font-size: 11px;
-    min-width: 32px;
-    max-width: 32px;
+    min-width: 36px;
+    max-width: 36px;
     margin: 0 4px;
     padding: 0;
 }

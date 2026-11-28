@@ -254,7 +254,7 @@ void MainWindow::buildUi()
     m_sendHeader->setAttribute(Qt::WA_StyledBackground, true);
     m_sendHeader->setFixedHeight(24);
     auto* headerLayout = new QHBoxLayout(m_sendHeader);
-    headerLayout->setContentsMargins(8, 0, 4, 0);
+    headerLayout->setContentsMargins(8, 0, 12, 0); // 右缘与状态栏内容对齐
     headerLayout->setSpacing(4);
 
     auto* paneTitle = new QLabel(QStringLiteral("发报窗"), m_sendHeader);
@@ -1418,7 +1418,11 @@ void MainWindow::updateStatus()
     m_stateChip->style()->unpolish(m_stateChip);
     m_stateChip->style()->polish(m_stateChip);
 
-    m_countChip->setText(T("收 %1 B · 发 %2 B").arg(m_rxBytes).arg(m_txBytes));
+    // 数字用等宽体、中文用界面字体：避免中英混排在同一段里字宽跳动
+    const QString mono = QStringLiteral("font-family:'Cascadia Mono','Consolas'");
+    const QString rx = QStringLiteral("<span style=\"%1\">%2</span>").arg(mono).arg(m_rxBytes);
+    const QString tx = QStringLiteral("<span style=\"%1\">%2</span>").arg(mono).arg(m_txBytes);
+    m_countChip->setText(T("收 %1 B · 发 %2 B").arg(rx, tx));
 }
 
 void MainWindow::onUpdateLockIndicators()

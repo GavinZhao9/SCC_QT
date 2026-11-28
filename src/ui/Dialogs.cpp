@@ -56,7 +56,7 @@ SendSettingsDialog::SendSettingsDialog(const SendSettings& settings, QWidget* pa
     : QDialog(parent)
     , m_settings(settings)
 {
-    setWindowTitle(QStringLiteral("高级发送设置"));
+    setWindowTitle(T("高级发送设置"));
     setMinimumWidth(520);
 
     m_interval = new QSpinBox(this);
@@ -65,13 +65,13 @@ SendSettingsDialog::SendSettingsDialog(const SendSettings& settings, QWidget* pa
     m_interval->setSuffix(QStringLiteral(" ms"));
     m_interval->setValue(m_settings.intervalMs);
 
-    m_modeSingle = new QRadioButton(QStringLiteral("循环发送单行"), this);
-    m_modeMulti = new QRadioButton(QStringLiteral("循环发送多行"), this);
+    m_modeSingle = new QRadioButton(T("循环发送单行"), this);
+    m_modeMulti = new QRadioButton(T("循环发送多行"), this);
     m_modeSingle->setChecked(m_settings.mode == 0);
     m_modeMulti->setChecked(m_settings.mode != 0);
 
-    m_lineCurrent = new QRadioButton(QStringLiteral("当前行"), this);
-    m_lineFixed = new QRadioButton(QStringLiteral("指定行"), this);
+    m_lineCurrent = new QRadioButton(T("当前行"), this);
+    m_lineFixed = new QRadioButton(T("指定行"), this);
     m_lineCurrent->setChecked(m_settings.whichLine == 0);
     m_lineFixed->setChecked(m_settings.whichLine != 0);
 
@@ -99,23 +99,23 @@ SendSettingsDialog::SendSettingsDialog(const SendSettings& settings, QWidget* pa
     singleRow->addStretch();
 
     auto* multiRow = new QHBoxLayout;
-    multiRow->addWidget(new QLabel(QStringLiteral("从"), this));
+    multiRow->addWidget(new QLabel(T("从"), this));
     multiRow->addWidget(m_startLine);
-    multiRow->addWidget(new QLabel(QStringLiteral("到"), this));
+    multiRow->addWidget(new QLabel(T("到"), this));
     multiRow->addWidget(m_endLine);
     multiRow->addStretch();
 
-    auto* cycleBox = new QGroupBox(QStringLiteral("定时循环发送"), this);
+    auto* cycleBox = new QGroupBox(T("定时循环发送"), this);
     auto* cycleForm = new QFormLayout(cycleBox);
-    cycleForm->addRow(QStringLiteral("发送间隔"), m_interval);
+    cycleForm->addRow(T("发送间隔"), m_interval);
     cycleForm->addRow(m_modeSingle);
-    cycleForm->addRow(QStringLiteral("单行来源"), singleRow);
+    cycleForm->addRow(T("单行来源"), singleRow);
     cycleForm->addRow(m_modeMulti);
-    cycleForm->addRow(QStringLiteral("多行范围"), multiRow);
+    cycleForm->addRow(T("多行范围"), multiRow);
 
-    m_rules = makeTable({QStringLiteral("收到第 N 行内容时"),
-                         QStringLiteral("发送第 M 行"),
-                         QStringLiteral("启用")},
+    m_rules = makeTable({T("收到第 N 行内容时"),
+                         T("发送第 M 行"),
+                         T("启用")},
                         this);
     for (int i = 0; i < kRuleCount; ++i) {
         const TriggerRule rule = (i < m_settings.rules.size()) ? m_settings.rules.at(i)
@@ -127,18 +127,18 @@ SendSettingsDialog::SendSettingsDialog(const SendSettings& settings, QWidget* pa
         m_rules->setItem(i, 2, checkItem(rule.enabled));
     }
 
-    auto* triggerBox = new QGroupBox(QStringLiteral("触发发送"), this);
+    auto* triggerBox = new QGroupBox(T("触发发送"), this);
     auto* triggerLayout = new QVBoxLayout(triggerBox);
     triggerLayout->addWidget(m_rules);
     auto* delayRow = new QHBoxLayout;
-    delayRow->addWidget(new QLabel(QStringLiteral("触发后延迟"), this));
+    delayRow->addWidget(new QLabel(T("触发后延迟"), this));
     delayRow->addWidget(m_triggerDelay);
     delayRow->addStretch();
     triggerLayout->addLayout(delayRow);
 
     auto* buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, this);
-    buttons->button(QDialogButtonBox::Ok)->setText(QStringLiteral("应用"));
-    buttons->button(QDialogButtonBox::Cancel)->setText(QStringLiteral("隐藏"));
+    buttons->button(QDialogButtonBox::Ok)->setText(T("应用"));
+    buttons->button(QDialogButtonBox::Cancel)->setText(T("隐藏"));
     connect(buttons, &QDialogButtonBox::accepted, this, &SendSettingsDialog::onAccept);
     connect(buttons, &QDialogButtonBox::rejected, this, &QDialog::reject);
 
@@ -189,7 +189,7 @@ void SendSettingsDialog::onAccept()
         if (rule.enabled && (rule.receivedLine < 1 || rule.receivedLine > 60000
                              || rule.sendLine < 1 || rule.sendLine > 60000)) {
             MessageDialog::warning(this, T("参数错误"),
-                                 QStringLiteral("第 %1 条触发规则的行号必须在 1~60000 之间")
+                                 T("第 %1 条触发规则的行号必须在 1~60000 之间")
                                      .arg(i + 1));
             return;
         }
@@ -198,7 +198,7 @@ void SendSettingsDialog::onAccept()
 
     if (s.mode == 1 && s.endLine < s.startLine) {
         MessageDialog::warning(this, T("参数错误"),
-                             QStringLiteral("多行范围的结束行不能小于起始行"));
+                             T("多行范围的结束行不能小于起始行"));
         return;
     }
 
@@ -214,17 +214,17 @@ FilterDialog::FilterDialog(const FilterSettings& settings, QWidget* parent)
     : QDialog(parent)
     , m_settings(settings)
 {
-    setWindowTitle(QStringLiteral("报文过滤"));
+    setWindowTitle(T("报文过滤"));
     setMinimumWidth(440);
 
-    m_enabled = new QCheckBox(QStringLiteral("启用字节过滤（只显示匹配的报文）"), this);
+    m_enabled = new QCheckBox(T("启用字节过滤（只显示匹配的报文）"), this);
     m_enabled->setChecked(m_settings.enabled);
-    m_onlyCurrent = new QCheckBox(QStringLiteral("只监视当前串口"), this);
+    m_onlyCurrent = new QCheckBox(T("只监视当前串口"), this);
     m_onlyCurrent->setChecked(m_settings.onlyCurrentPort);
 
-    m_rules = makeTable({QStringLiteral("第 N 个字节"),
-                         QStringLiteral("值（十六进制）"),
-                         QStringLiteral("启用")},
+    m_rules = makeTable({T("第 N 个字节"),
+                         T("值（十六进制）"),
+                         T("启用")},
                         this);
     for (int i = 0; i < kRuleCount; ++i) {
         const FilterRule rule = (i < m_settings.rules.size()) ? m_settings.rules.at(i)
@@ -240,8 +240,8 @@ FilterDialog::FilterDialog(const FilterSettings& settings, QWidget* parent)
     }
 
     auto* buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, this);
-    buttons->button(QDialogButtonBox::Ok)->setText(QStringLiteral("应用"));
-    buttons->button(QDialogButtonBox::Cancel)->setText(QStringLiteral("隐藏"));
+    buttons->button(QDialogButtonBox::Ok)->setText(T("应用"));
+    buttons->button(QDialogButtonBox::Cancel)->setText(T("隐藏"));
     connect(buttons, &QDialogButtonBox::accepted, this, &FilterDialog::onAccept);
     connect(buttons, &QDialogButtonBox::rejected, this, &QDialog::reject);
 
@@ -282,12 +282,12 @@ void FilterDialog::onAccept()
         if (!okNo || byteNo < 1 || byteNo > 255) {
             MessageDialog::warning(
                 this, T("参数错误"),
-                QStringLiteral("第 %1 条过滤规则的字节序号必须在 1~255 之间").arg(i + 1));
+                T("第 %1 条过滤规则的字节序号必须在 1~255 之间").arg(i + 1));
             return;
         }
         if (!okValue || value < 0 || value > 255) {
             MessageDialog::warning(this, T("参数错误"),
-                                 QStringLiteral("第 %1 条过滤规则的字节值必须是 00~FF").arg(i + 1));
+                                 T("第 %1 条过滤规则的字节值必须是 00~FF").arg(i + 1));
             return;
         }
         rule.byteNo = byteNo;
@@ -307,10 +307,10 @@ TransmitDialog::TransmitDialog(const TransmitSettings& settings, QWidget* parent
     : QDialog(parent)
     , m_settings(settings)
 {
-    setWindowTitle(QStringLiteral("端口转发"));
+    setWindowTitle(T("端口转发"));
     setMinimumWidth(340);
 
-    m_enabled = new QCheckBox(QStringLiteral("启用转发（任一端口收到的数据转发到另一端口）"), this);
+    m_enabled = new QCheckBox(T("启用转发（任一端口收到的数据转发到另一端口）"), this);
     m_enabled->setChecked(m_settings.enabled);
 
     m_src = new QComboBox(this);
@@ -323,12 +323,12 @@ TransmitDialog::TransmitDialog(const TransmitSettings& settings, QWidget* parent
     m_dst->setCurrentIndex(m_settings.dstPort - 1);
 
     auto* form = new QFormLayout;
-    form->addRow(QStringLiteral("端口 A"), m_src);
-    form->addRow(QStringLiteral("端口 B"), m_dst);
+    form->addRow(T("端口 A"), m_src);
+    form->addRow(T("端口 B"), m_dst);
 
     auto* buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, this);
-    buttons->button(QDialogButtonBox::Ok)->setText(QStringLiteral("应用"));
-    buttons->button(QDialogButtonBox::Cancel)->setText(QStringLiteral("取消"));
+    buttons->button(QDialogButtonBox::Ok)->setText(T("应用"));
+    buttons->button(QDialogButtonBox::Cancel)->setText(T("取消"));
     connect(buttons, &QDialogButtonBox::accepted, this, &TransmitDialog::onAccept);
     connect(buttons, &QDialogButtonBox::rejected, this, &QDialog::reject);
 
@@ -347,7 +347,7 @@ void TransmitDialog::onAccept()
 {
     if (m_src->currentIndex() == m_dst->currentIndex()) {
         MessageDialog::warning(this, T("参数错误"),
-                             QStringLiteral("必须选择两个不同的串口"));
+                             T("必须选择两个不同的串口"));
         return;
     }
     m_settings.enabled = m_enabled->isChecked();
@@ -364,22 +364,22 @@ AutoSaveDialog::AutoSaveDialog(const AutoSaveSettings& settings, QWidget* parent
     : QDialog(parent)
     , m_settings(settings)
 {
-    setWindowTitle(QStringLiteral("自动保存"));
+    setWindowTitle(T("自动保存"));
     setMinimumWidth(460);
 
-    m_enabled = new QCheckBox(QStringLiteral("启用定时保存监视内容"), this);
+    m_enabled = new QCheckBox(T("启用定时保存监视内容"), this);
     m_enabled->setChecked(m_settings.enabled);
 
-    m_clear = new QCheckBox(QStringLiteral("每次保存后清空显示"), this);
+    m_clear = new QCheckBox(T("每次保存后清空显示"), this);
     m_clear->setChecked(m_settings.clearAfterSave);
 
     m_interval = new QSpinBox(this);
     m_interval->setRange(1, 60000);
-    m_interval->setSuffix(QStringLiteral(" 分钟"));
+    m_interval->setSuffix(T(" 分钟"));
     m_interval->setValue(m_settings.intervalMinutes);
 
     m_directory = new QLineEdit(m_settings.directory, this);
-    auto* browse = new QPushButton(QStringLiteral("浏览…"), this);
+    auto* browse = new QPushButton(T("浏览…"), this);
     connect(browse, &QPushButton::clicked, this, &AutoSaveDialog::onBrowse);
 
     auto* dirRow = new QHBoxLayout;
@@ -387,12 +387,12 @@ AutoSaveDialog::AutoSaveDialog(const AutoSaveSettings& settings, QWidget* parent
     dirRow->addWidget(browse);
 
     auto* form = new QFormLayout;
-    form->addRow(QStringLiteral("保存间隔"), m_interval);
-    form->addRow(QStringLiteral("保存目录"), dirRow);
+    form->addRow(T("保存间隔"), m_interval);
+    form->addRow(T("保存目录"), dirRow);
 
     auto* buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, this);
-    buttons->button(QDialogButtonBox::Ok)->setText(QStringLiteral("应用"));
-    buttons->button(QDialogButtonBox::Cancel)->setText(QStringLiteral("取消"));
+    buttons->button(QDialogButtonBox::Ok)->setText(T("应用"));
+    buttons->button(QDialogButtonBox::Cancel)->setText(T("取消"));
     connect(buttons, &QDialogButtonBox::accepted, this, &AutoSaveDialog::onAccept);
     connect(buttons, &QDialogButtonBox::rejected, this, &QDialog::reject);
 
@@ -406,7 +406,7 @@ AutoSaveDialog::AutoSaveDialog(const AutoSaveSettings& settings, QWidget* parent
 void AutoSaveDialog::onBrowse()
 {
     const QString dir = QFileDialog::getExistingDirectory(
-        this, QStringLiteral("选择自动保存目录"), m_directory->text());
+        this, T("选择自动保存目录"), m_directory->text());
     if (!dir.isEmpty())
         m_directory->setText(dir);
 }
@@ -421,7 +421,7 @@ void AutoSaveDialog::onAccept()
     const QString dir = m_directory->text().trimmed();
     if (m_enabled->isChecked() && dir.isEmpty()) {
         MessageDialog::warning(this, T("参数错误"),
-                             QStringLiteral("启用自动保存时必须选择保存目录"));
+                             T("启用自动保存时必须选择保存目录"));
         return;
     }
 
