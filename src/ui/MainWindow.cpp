@@ -1056,9 +1056,19 @@ void MainWindow::refreshToolIcons()
     const QColor ink = theme::ThemeManager::instance().color(theme::TextSecondary);
     const int px = theme::ThemeManager::instance().iconPx();
 
-    // 图标随字号一起缩放，否则放大字号后图标显得"缩水"
-    if (m_toolBar != nullptr)
+    // 图标尺寸必须显式落到每个按钮上：只设 toolbar->setIconSize 时，
+    // 一旦行高（26）容不下 iconSize+padding，Qt 会把按钮挤小并缩图，
+    // 之后再调回来也不会自动恢复。这里同时把行高按图标重算。
+    if (m_toolBar != nullptr) {
+        const int rowHeight = qMax(26, px + 8);
         m_toolBar->setIconSize(QSize(px, px));
+        m_toolBar->setFixedHeight(rowHeight);
+        const int buttonSide = px + 6;
+        for (QToolButton* button : m_toolBar->findChildren<QToolButton*>()) {
+            button->setIconSize(QSize(px, px));
+            button->setFixedSize(buttonSide, buttonSide);
+        }
+    }
     if (m_refreshPortsButton != nullptr) {
         m_refreshPortsButton->setFixedSize(px + 6, px + 6);
         m_refreshPortsButton->setIconSize(QSize(px, px));

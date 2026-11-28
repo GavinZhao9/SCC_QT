@@ -42,14 +42,15 @@ QPixmap render(Id id, int size, const QColor& color, bool enabled)
 
     switch (id) {
     case Save: {
-        // 软盘：外框 9x11 略高于宽，顶部实心滑片，底部标签框
+        // 软盘：外框 9x11 略高于宽；顶部滑片收窄、底部标签收窄，
+        // 避免放大后两条竖缝把图形读成字母 H
         p.drawRoundedRect(QRectF(3.5, 2.5, 9.0, 11.0), 1.5, 1.5);
         p.setPen(Qt::NoPen);
         p.setBrush(ink);
-        p.drawRect(QRectF(5.5, 2.5, 4.5, 3.0));
+        p.drawRect(QRectF(6.2, 2.5, 3.6, 2.8));
         p.setPen(pen);
         p.setBrush(Qt::NoBrush);
-        p.drawRect(QRectF(5.5, 9.0, 5.0, 4.5));
+        p.drawRect(QRectF(5.6, 9.4, 4.8, 4.1));
         break;
     }
     case Pane: {

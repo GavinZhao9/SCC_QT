@@ -211,6 +211,15 @@ QMenu::indicator {
     height: 12px;
     margin: 0 6px;
 }
+#mainToolBar QToolButton {
+    background: transparent;
+    border: none;
+    border-radius: 4px;
+    padding: 0;
+    margin: 0 1px;
+    min-width: 0;
+    min-height: 0;
+}
 
 /* ===== 工具栏②（串口参数行，26px，原版无标签） ===== */
 #configBar {
