@@ -19,7 +19,9 @@ param(
 
     [string]$QtDir = 'D:\Qt\6.8.3\msvc2022_64',
 
-    [switch]$NoGui
+    [switch]$NoGui,
+
+    [string]$SingleFileRc = ''
 )
 
 $ErrorActionPreference = 'Stop'
@@ -63,7 +65,14 @@ Write-Host "[1/3] Qt  : $QtDir" -ForegroundColor Cyan
 
 # ---- assemble build batch ----
 $guiFlag = if ($NoGui) { 'OFF' } else { 'ON' }
-$cmakeArgs = "-S `"$root`" -B `"$buildDir`" -G Ninja -DCMAKE_BUILD_TYPE=$Config -DSCC_BUILD_GUI=$guiFlag -DCMAKE_PREFIX_PATH=`"$QtDir`""
+$singleFileFlag = if ($SingleFileRc) { 'ON' } else { 'OFF' }
+$singleFileRcArg = if ($SingleFileRc) {
+    $resolved = [System.IO.Path]::GetFullPath($SingleFileRc).Replace('\', '/')
+    " -DSCC_SINGLE_FILE_RC=`"$resolved`""
+} else {
+    ''
+}
+$cmakeArgs = "-S `"$root`" -B `"$buildDir`" -G Ninja -DCMAKE_BUILD_TYPE=$Config -DSCC_BUILD_GUI=$guiFlag -DSCC_BUILD_SINGLE_FILE=$singleFileFlag$singleFileRcArg -DCMAKE_PREFIX_PATH=`"$QtDir`""
 $buildArgs = "--build `"$buildDir`" --config $Config"
 
 $batPath = Join-Path $buildDir '_build.bat'

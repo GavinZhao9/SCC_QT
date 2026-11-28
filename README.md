@@ -12,7 +12,7 @@
 | 构建 | CMake 3.31 + Ninja |
 | 串口 I/O | Win32 重叠 I/O（自管读线程） |
 | 配置 | QSettings NativeFormat → `HKCU\Software\WzmWorld\SCC` |
-| 发布 | 便携目录 + zip（`windeployqt`，约 25 MB） |
+| 发布 | 便携目录 + zip，或自解压单文件 EXE（约 27 MB） |
 
 > 串口层没有使用 `QSerialPort`：它无法设置 `ReadIntervalTimeout`（原版的 RTO 特性），
 > 也不支持 DTR/CTS、RTS/DSR、DTR/DSR 三种流控，会丢功能。因此改用自管重叠 I/O，
@@ -104,6 +104,7 @@
 .\build.ps1 -NoGui          # 只编核心库与自测
 
 .\pack.ps1                  # 生成 out\SCC-2.0.0-win64\ 和 .zip 便携包
+.\pack-single.ps1           # 生成 out\SCC-OneFile.exe（单文件分发）
 ```
 
 > Windows PowerShell 5.1 可能禁止运行脚本，必要时先执行
@@ -114,6 +115,10 @@
 - `build\bin\SCC.exe` — 主程序
 - `build\bin\scc_selftest.exe` — 控制台自测
 - `out\SCC-2.0.0-win64\` + `.zip` — 便携包（解压即用，无需安装 Qt）
+- `out\SCC-OneFile.exe` — 单个自解压分发包，包含主程序、Qt、插件和 VC++ 运行库
+
+单文件版首次启动会解包到 `%LOCALAPPDATA%\SCC\Runtime\<版本标识>`，之后直接复用。
+发给其他人时只需要发送 `SCC-OneFile.exe`；程序仍从该 exe 启动，不会在桌面留下旁路文件。
 
 ## 自测与压测
 
@@ -136,7 +141,8 @@
 | 十六进制格式化+解析 4096 字节 | 0.130 ms/次，约 30 MB/s |
 | CRC16/MODBUS 4096 字节 | 约 93 MB/s |
 | 空闲内存 | 约 96 MB |
-| 便携包 | 25.1 MB 目录 / 10.9 MB zip |
+| 便携包 | 约 25 MB 目录 / 约 12 MB zip |
+| 单文件 EXE | 约 26.8 MB |
 
 ## 功能
 

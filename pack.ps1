@@ -48,6 +48,32 @@ if (-not (Test-Path ($distDir + '\Qt6Core.dll'))) {
 if (-not (Test-Path ($distDir + '\platforms\qwindows.dll'))) {
     throw "windeployqt failed (exit $deployCode): platforms\qwindows.dll missing; see $wdLog"
 }
+
+# Qt's MSVC binaries use the shared C++ runtime. Bundle the exact x64 CRT files
+# so the portable package also works on PCs without the VC++ redistributable.
+$redistRoot = 'C:\Program Files (x86)\Microsoft Visual Studio\2022\BuildTools\VC\Redist\MSVC'
+$crtDir = Get-ChildItem $redistRoot -Directory -ErrorAction SilentlyContinue |
+    Sort-Object Name -Descending |
+    ForEach-Object { Join-Path $_.FullName 'x64\Microsoft.VC143.CRT' } |
+    Where-Object { Test-Path $_ } |
+    Select-Object -First 1
+if (-not $crtDir) {
+    throw "MSVC x64 CRT redistributable not found below: $redistRoot"
+}
+foreach ($name in @(
+    'msvcp140.dll',
+    'msvcp140_1.dll',
+    'msvcp140_2.dll',
+    'vcruntime140.dll',
+    'vcruntime140_1.dll'
+)) {
+    $source = Join-Path $crtDir $name
+    if (-not (Test-Path $source)) {
+        throw "MSVC runtime file missing: $source"
+    }
+    Copy-Item $source $distDir -Force
+}
+
 Copy-Item ($root + '\README.md') $distDir -Force
 
 Write-Host "[3/3] compressing" -ForegroundColor Cyan

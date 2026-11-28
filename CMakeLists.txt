@@ -1,5 +1,9 @@
 cmake_minimum_required(VERSION 3.21)
 
+if(POLICY CMP0091)
+    cmake_policy(SET CMP0091 NEW)
+endif()
+
 project(SCC_QT VERSION 2.0.0 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 20)
@@ -111,6 +115,38 @@ if(SCC_BUILD_GUI)
     endif()
 
     set_target_properties(scc_uitest PROPERTIES
+        RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/bin
+    )
+endif()
+
+# ---------------------------------------------------------------------------
+# 单文件分发器：将已部署的 SCC 运行目录嵌入一个无 Qt 依赖的启动器。
+# .rc 清单由 pack-single.ps1 生成，正常开发构建默认关闭。
+# ---------------------------------------------------------------------------
+set(SCC_BUILD_SINGLE_FILE OFF CACHE BOOL "构建自解压单文件 EXE")
+set(SCC_SINGLE_FILE_RC "" CACHE FILEPATH "自解压单文件资源清单")
+
+if(SCC_BUILD_SINGLE_FILE)
+    if(NOT WIN32)
+        message(FATAL_ERROR "SCC_BUILD_SINGLE_FILE is only supported on Windows")
+    endif()
+    if(NOT EXISTS "${SCC_SINGLE_FILE_RC}")
+        message(FATAL_ERROR "SCC_SINGLE_FILE_RC does not exist: ${SCC_SINGLE_FILE_RC}")
+    endif()
+
+    add_executable(SCC_OneFile WIN32
+        tools/single_file/Launcher.cpp
+        ${SCC_SINGLE_FILE_RC}
+    )
+    target_compile_definitions(SCC_OneFile PRIVATE UNICODE _UNICODE)
+    target_link_libraries(SCC_OneFile PRIVATE shell32 ole32)
+    if(MSVC)
+        target_compile_options(SCC_OneFile PRIVATE /W4 /permissive- /utf-8)
+        set_property(TARGET SCC_OneFile PROPERTY MSVC_RUNTIME_LIBRARY
+            "MultiThreaded$<$<CONFIG:Debug>:Debug>")
+    endif()
+    set_target_properties(SCC_OneFile PROPERTIES
+        OUTPUT_NAME "SCC-OneFile"
         RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/bin
     )
 endif()
