@@ -249,6 +249,45 @@ int main(int argc, char** argv)
                 qInfo("smoke: checksum menu ready");
             }
         });
+        QTimer::singleShot(2750, [] {
+            scc::theme::ThemeManager::instance().setUiScale(120, false);
+        });
+        QTimer::singleShot(2820, &window, [&window] {
+            QToolButton* collapse = nullptr;
+            for (QToolButton* button : window.findChildren<QToolButton*>()) {
+                if (button->property("role").toString() == QStringLiteral("sendCollapse")) {
+                    collapse = button;
+                    break;
+                }
+            }
+            QWidget* sendCard = window.findChild<QWidget*>(QStringLiteral("sendCard"));
+            if (collapse == nullptr || sendCard == nullptr) {
+                qCritical("smoke: send pane collapse controls not found");
+                QCoreApplication::exit(2);
+                return;
+            }
+            collapse->click();
+            QCoreApplication::processEvents();
+            const int maximum =
+                scc::theme::ThemeManager::instance().scaled(36) + 4;
+            if (sendCard->height() > maximum) {
+                qCritical("smoke: send pane did not collapse to its header (%d > %d)",
+                          sendCard->height(), maximum);
+                QCoreApplication::exit(2);
+                return;
+            }
+            collapse->click();
+            QCoreApplication::processEvents();
+            if (sendCard->height() <= maximum) {
+                qCritical("smoke: send pane did not restore its expanded height");
+                QCoreApplication::exit(2);
+                return;
+            }
+            qInfo("smoke: send pane collapse/restore ready");
+        });
+        QTimer::singleShot(3100, [] {
+            scc::theme::ThemeManager::instance().setUiScale(100, false);
+        });
         QTimer::singleShot(3000, &window, [&window] {
             if (auto* mode =
                     window.findChild<QComboBox*>(QStringLiteral("sendUtilityCombo")))

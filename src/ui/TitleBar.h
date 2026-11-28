@@ -56,6 +56,8 @@ protected:
     void mouseDoubleClickEvent(QMouseEvent* event) override;
 
 private:
+    void applyUiScale();
+
     QLabel* m_icon = nullptr;
     QLabel* m_title = nullptr;
     QLabel* m_subtitle = nullptr;

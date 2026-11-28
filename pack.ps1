@@ -1,6 +1,7 @@
 [CmdletBinding()]
 param(
-    [string]$QtDir = 'D:\Qt\6.8.3\msvc2022_64'
+    [string]$QtDir = 'D:\Qt\6.8.3\msvc2022_64',
+    [string]$DistName = 'SCC-2.0.0-win64'
 )
 
 # Portable package builder. Kept separate from build.ps1 so that packaging
@@ -10,8 +11,7 @@ $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $MyInvocation.MyCommand.Path
 $exe = $root + '\build\bin\SCC.exe'
 $outDir = $root + '\out'
-$distName = 'SCC-2.0.0-win64'
-$distDir = $outDir + '\' + $distName
+$distDir = $outDir + '\' + $DistName
 
 if (-not (Test-Path $exe)) {
     throw "not found: $exe  (build first: .\build.ps1)"
@@ -51,7 +51,7 @@ if (-not (Test-Path ($distDir + '\platforms\qwindows.dll'))) {
 Copy-Item ($root + '\README.md') $distDir -Force
 
 Write-Host "[3/3] compressing" -ForegroundColor Cyan
-$zip = $outDir + '\' + $distName + '.zip'
+$zip = $outDir + '\' + $DistName + '.zip'
 if (Test-Path $zip) { Remove-Item $zip -Force }
 Compress-Archive -Path ($distDir + '\*') -DestinationPath $zip -Force
 

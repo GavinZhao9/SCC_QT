@@ -668,13 +668,13 @@ QToolButton#railButton:disabled {
     font-weight: 500;
 }
 #connectionBar QComboBox {
-    min-height: 18px;
-    padding: 4px 22px 4px 7px;
-    border-radius: 7px;
+    min-height: 16px;
+    padding: 1px 17px 1px 6px;
+    border-radius: 6px;
     font-size: 13px;
 }
 #connectionBar QComboBox::drop-down {
-    width: 20px;
+    width: 16px;
 }
 QToolButton#refreshPorts {
     background: transparent;
@@ -776,6 +776,29 @@ QToolButton#sendUtilityButton:hover {
 }
 QToolButton#sendUtilityButton:pressed {
     background: @BgFieldPressed@;
+}
+QToolButton#sendChecksumButton {
+    background: transparent;
+    border: 1px solid @BorderHairline@;
+    border-radius: 6px;
+    padding: 3px 22px 3px 8px;
+    min-height: 20px;
+    color: @TextSecondary@;
+    font-size: 11px;
+}
+QToolButton#sendChecksumButton:hover {
+    background: @BgFieldHover@;
+    color: @TextPrimary@;
+}
+QToolButton#sendChecksumButton:pressed {
+    background: @BgFieldPressed@;
+}
+QToolButton#sendChecksumButton::menu-indicator {
+    subcontrol-origin: padding;
+    subcontrol-position: center right;
+    right: 7px;
+    width: 8px;
+    height: 8px;
 }
 QToolButton#paneButton {
     width: 28px;
@@ -982,6 +1005,22 @@ QString ThemeManager::styleSheet() const
         const QString hex = (c.alpha() < 255) ? c.name(QColor::HexArgb) : c.name(QColor::HexRgb);
         sheet.replace(QLatin1Char('@') + QLatin1String(token.name) + QLatin1Char('@'), hex);
     }
+    if (m_uiScale != 100) {
+        static const QRegularExpression pxRe(QStringLiteral("\\b(\\d+)px\\b"));
+        QString scaledSheet;
+        scaledSheet.reserve(sheet.size() + 256);
+        int last = 0;
+        auto it = pxRe.globalMatch(sheet);
+        while (it.hasNext()) {
+            const QRegularExpressionMatch match = it.next();
+            scaledSheet += sheet.mid(last, match.capturedStart() - last);
+            const int px = match.captured(1).toInt();
+            scaledSheet += QStringLiteral("%1px").arg(px == 0 ? 0 : qMax(1, scaled(px)));
+            last = match.capturedEnd();
+        }
+        scaledSheet += sheet.mid(last);
+        sheet = scaledSheet;
+    }
     return sheet;
 }
 
@@ -1008,9 +1047,28 @@ QPalette ThemeManager::palette() const
     return pal;
 }
 
-namespace {
+int ThemeManager::scaled(int px) const
+{
+    return qRound(px * m_uiScale / 100.0);
+}
 
-} // namespace
+qreal ThemeManager::scaled(qreal px) const
+{
+    return px * m_uiScale / 100.0;
+}
+
+void ThemeManager::setUiScale(int percent, bool persist)
+{
+    percent = qBound(90, percent, 120);
+    if (m_uiScale == percent)
+        return;
+    m_uiScale = percent;
+    if (persist) {
+        settings::setInt(QStringLiteral("Settings/UiScale"), percent);
+        settings::sync();
+    }
+    apply();
+}
 
 void ThemeManager::setMode(Mode mode, bool persist)
 {
@@ -1099,13 +1157,13 @@ void ThemeManager::apply()
     uiFont.setFamilies({QStringLiteral("Segoe UI Variable Text"),
                         QStringLiteral("Microsoft YaHei UI"),
                         QStringLiteral("Segoe UI")});
-    uiFont.setPixelSize(13);
+    uiFont.setPixelSize(qMax(11, scaled(13)));
     uiFont.setStyleHint(QFont::SansSerif);
     uiFont.setStyleStrategy(strategy);
 
     QFont monoFont;
     monoFont.setFamilies({QStringLiteral("Cascadia Mono"), QStringLiteral("Consolas")});
-    monoFont.setPixelSize(13);
+    monoFont.setPixelSize(qMax(11, scaled(13)));
     monoFont.setStyleHint(QFont::Monospace);
     monoFont.setFixedPitch(true);
     monoFont.setStyleStrategy(strategy);

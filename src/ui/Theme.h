@@ -85,8 +85,15 @@ public:
     QFont uiFont() const { return m_uiFont; }
     QFont monoFont() const { return m_monoFont; }
 
-    // 操作栏图标边长（固定 20px，20px 网格，不随任何设置变化）
-    int iconPx() const { return kIconPx; }
+    // 整窗 UI 比例：90 / 100 / 110 / 120。QSS 像素、
+    // UI/等宽字体、图标和程序设置的固定尺寸共同缩放。
+    int uiScale() const { return m_uiScale; }
+    void setUiScale(int percent, bool persist = false);
+    int scaled(int px) const;
+    qreal scaled(qreal px) const;
+
+    // 操作栏图标边长：20px 基准，随整窗比例变化。
+    int iconPx() const { return scaled(kIconPx); }
     static constexpr int kIconPx = 20;
 
     void applyNow();
@@ -105,6 +112,7 @@ private:
 
     QApplication* m_app = nullptr;
     Mode m_mode = Mode::Auto;
+    int m_uiScale = 100;
     QColor m_tokens[2][ColorIdCount]; // [0]=Light [1]=Dark
     QFont m_uiFont;
     QFont m_monoFont;

@@ -240,6 +240,23 @@ int main(int argc, char** argv)
         return 8;
     }
 
+    auto& themeManager = scc::theme::ThemeManager::instance();
+    for (const int scale : {90, 100, 110, 120}) {
+        themeManager.setUiScale(scale, false);
+        QCoreApplication::processEvents();
+        const int expectedFont = qMax(11, qRound(13.0 * scale / 100.0));
+        const int expectedIcon = qRound(20.0 * scale / 100.0);
+        if (themeManager.uiScale() != scale || themeManager.uiFont().pixelSize() != expectedFont
+            || themeManager.monoFont().pixelSize() != expectedFont
+            || themeManager.iconPx() != expectedIcon
+            || !themeManager.styleSheet().contains(
+                QStringLiteral("font-size: %1px").arg(expectedFont))) {
+            std::fprintf(stderr, "UI scale metrics failed at %d%%\n", scale);
+            return 9;
+        }
+    }
+    themeManager.setUiScale(100, false);
+
     std::printf("UI smoke OK: %d blocks, line gutter %d px\n", log.document()->blockCount(),
                 wideWidth);
     return 0;

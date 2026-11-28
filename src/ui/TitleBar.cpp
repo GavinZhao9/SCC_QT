@@ -26,9 +26,10 @@ WindowButton::WindowButton(Kind kind, QWidget* parent)
     : QAbstractButton(parent)
     , m_kind(kind)
 {
+    const auto& tm = theme::ThemeManager::instance();
     setCursor(Qt::ArrowCursor);
     setFocusPolicy(Qt::NoFocus);
-    setFixedSize(kButtonWidth, kTitleBarHeight);
+    setFixedSize(tm.scaled(kButtonWidth), tm.scaled(kTitleBarHeight));
 }
 
 void WindowButton::setKind(Kind kind)
@@ -41,7 +42,7 @@ void WindowButton::setKind(Kind kind)
 
 QSize WindowButton::sizeHint() const
 {
-    return QSize(kButtonWidth, kTitleBarHeight);
+    return size();
 }
 
 void WindowButton::enterEvent(QEnterEvent* event)
@@ -90,7 +91,7 @@ void WindowButton::paintEvent(QPaintEvent*)
 
     // 字形中心吸附到半像素，保证笔画满覆盖
     const QPointF c(std::floor(width() / 2.0) + 0.5, std::floor(height() / 2.0) + 0.5);
-    const qreal h = 6.0; // 12x12 字形区
+    const qreal h = tm.scaled(6.0); // 12x12 字形区
 
     switch (m_kind) {
     case Minimize:
@@ -100,7 +101,7 @@ void WindowButton::paintEvent(QPaintEvent*)
         p.drawRoundedRect(QRectF(c.x() - h, c.y() - h, h * 2, h * 2), 1.5, 1.5);
         break;
     case Restore: {
-        const qreal s = 4.8;
+        const qreal s = tm.scaled(4.8);
         p.drawRoundedRect(QRectF(c.x() - s + 1.4, c.y() - s - 1.7, s * 2, s * 2), 1.5, 1.5);
         const QColor fill =
             active ? (isDown() ? tm.color(theme::GlyphFillPressed)
@@ -126,7 +127,6 @@ TitleBar::TitleBar(QWidget* parent)
 {
     setObjectName(QStringLiteral("titleBar"));
     setAttribute(Qt::WA_StyledBackground, true);
-    setFixedHeight(kTitleBarHeight);
     setCursor(Qt::ArrowCursor);
 
     auto* layout = new QHBoxLayout(this);
@@ -160,6 +160,22 @@ TitleBar::TitleBar(QWidget* parent)
     connect(m_minimize, &QAbstractButton::clicked, this, &TitleBar::minimizeRequested);
     connect(m_maximize, &QAbstractButton::clicked, this, &TitleBar::maximizeRestoreRequested);
     connect(m_close, &QAbstractButton::clicked, this, &TitleBar::closeRequested);
+    connect(&theme::ThemeManager::instance(), &theme::ThemeManager::changed, this,
+            [this] { applyUiScale(); });
+    applyUiScale();
+}
+
+void TitleBar::applyUiScale()
+{
+    const auto& tm = theme::ThemeManager::instance();
+    setFixedHeight(tm.scaled(kTitleBarHeight));
+    if (auto* layout = qobject_cast<QHBoxLayout*>(this->layout())) {
+        layout->setContentsMargins(tm.scaled(8), 0, 0, 0);
+        layout->setSpacing(0);
+    }
+    m_icon->setFixedSize(tm.scaled(20), tm.scaled(20));
+    for (WindowButton* button : {m_minimize, m_maximize, m_close})
+        button->setFixedSize(tm.scaled(kButtonWidth), tm.scaled(kTitleBarHeight));
 }
 
 void TitleBar::setTitle(const QString& title)

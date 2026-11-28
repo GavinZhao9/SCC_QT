@@ -20,6 +20,7 @@ class QLabel;
 class QMenu;
 class QMenuBar;
 class QSpinBox;
+class QSplitter;
 class QTimer;
 class QToolButton;
 
@@ -128,6 +129,10 @@ private:
     void updateUiState();
     void updateStatus();
     void refreshToolIcons();
+    void applyUiMetrics();
+    void updateConfigControlWidths();
+    void setSendPaneCollapsed(bool collapsed);
+    void captureSendPaneHeight();
     void retranslate();
     void syncSendQuickControls();
     bool resolveCycleLine(int* line);
@@ -162,6 +167,7 @@ private:
     QList<QToolButton*> m_railButtons;
     QWidget* m_configBar = nullptr;
     QWidget* m_logCard = nullptr;
+    QWidget* m_logHeader = nullptr;
     QLabel* m_logMeta = nullptr;
     QLabel* m_legendSend = nullptr;
     QLabel* m_legendRecv = nullptr;
@@ -173,8 +179,11 @@ private:
     QToolButton* m_sendChecksumButton = nullptr;
     QMenu* m_sendChecksumMenu = nullptr;
     QWidget* m_sendWrap = nullptr;
+    QSplitter* m_splitter = nullptr;
     QToolButton* m_paneCollapse = nullptr;
     QToolButton* m_paneClose = nullptr;
+    bool m_sendCollapsed = false;
+    int m_appliedUiScale = 0;
 
     QComboBox* m_portBox = nullptr;
     QComboBox* m_baudBox = nullptr;
@@ -212,6 +221,7 @@ private:
     QAction* m_defaultParamsAction = nullptr;
 
     QActionGroup* m_themeGroup = nullptr;
+    QActionGroup* m_uiScaleGroup = nullptr;
     QAction* m_themeAuto = nullptr;
     QAction* m_themeLight = nullptr;
     QAction* m_themeDark = nullptr;

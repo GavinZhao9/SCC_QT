@@ -24,6 +24,7 @@
 #include <QFile>
 #include <QFileDialog>
 #include <QFileInfo>
+#include <QFontMetrics>
 #include <QFrame>
 #include <QGuiApplication>
 #include <QHBoxLayout>
@@ -187,6 +188,7 @@ MainWindow::MainWindow(QWidget* parent)
     buildStatusBar();
     connectSignals();
     loadSettings();
+    applyUiMetrics();
     loadPortConfig(m_curCom);
     refreshRecentMenu();
     refreshToolIcons();
@@ -240,8 +242,8 @@ void MainWindow::buildUi()
     m_configBar = new QWidget(central);
     m_configBar->setObjectName(QStringLiteral("connectionBar"));
     m_configBar->setAttribute(Qt::WA_StyledBackground, true);
-    m_configBar->setMinimumHeight(44);
-    m_configBar->setMaximumHeight(44);
+    m_configBar->setMinimumHeight(36);
+    m_configBar->setMaximumHeight(36);
     rootLayout->addWidget(m_configBar);
 
     auto* content = new QWidget(central);
@@ -262,34 +264,34 @@ void MainWindow::buildUi()
     logLayout->setContentsMargins(0, 0, 0, 0);
     logLayout->setSpacing(0);
 
-    auto* logHeader = new QWidget(m_logCard);
-    logHeader->setObjectName(QStringLiteral("cardHeader"));
-    logHeader->setAttribute(Qt::WA_StyledBackground, true);
-    logHeader->setMinimumHeight(36);
-    auto* logHeaderLayout = new QHBoxLayout(logHeader);
+    m_logHeader = new QWidget(m_logCard);
+    m_logHeader->setObjectName(QStringLiteral("cardHeader"));
+    m_logHeader->setAttribute(Qt::WA_StyledBackground, true);
+    m_logHeader->setMinimumHeight(36);
+    auto* logHeaderLayout = new QHBoxLayout(m_logHeader);
     logHeaderLayout->setContentsMargins(12, 0, 12, 0);
     logHeaderLayout->setSpacing(10);
 
-    auto* logTitle = new QLabel(QStringLiteral("监视日志"), logHeader);
+    auto* logTitle = new QLabel(QStringLiteral("监视日志"), m_logHeader);
     logTitle->setObjectName(QStringLiteral("logTitle"));
     logTitle->setProperty("sourceText", QStringLiteral("监视日志"));
     logHeaderLayout->addWidget(logTitle);
     logHeaderLayout->addSpacing(2);
 
-    m_legendSend = new QLabel(QStringLiteral("↑ 发送"), logHeader);
+    m_legendSend = new QLabel(QStringLiteral("↑ 发送"), m_logHeader);
     m_legendSend->setObjectName(QStringLiteral("legendSend"));
     m_legendSend->setProperty("sourceText", QStringLiteral("↑ 发送"));
-    m_legendRecv = new QLabel(QStringLiteral("↓ 接收"), logHeader);
+    m_legendRecv = new QLabel(QStringLiteral("↓ 接收"), m_logHeader);
     m_legendRecv->setObjectName(QStringLiteral("legendRecv"));
     m_legendRecv->setProperty("sourceText", QStringLiteral("↓ 接收"));
     logHeaderLayout->addWidget(m_legendSend);
     logHeaderLayout->addWidget(m_legendRecv);
     logHeaderLayout->addStretch(1);
 
-    m_logMeta = new QLabel(T("收 %1 B · 发 %2 B").arg(0).arg(0), logHeader);
+    m_logMeta = new QLabel(T("收 %1 B · 发 %2 B").arg(0).arg(0), m_logHeader);
     m_logMeta->setObjectName(QStringLiteral("logMeta"));
     logHeaderLayout->addWidget(m_logMeta);
-    logLayout->addWidget(logHeader);
+    logLayout->addWidget(m_logHeader);
     logLayout->addWidget(m_log, 1);
 
     m_sendWrap = new QWidget(content);
@@ -354,7 +356,7 @@ void MainWindow::buildUi()
     headerLayout->addWidget(m_sendAdvancedButton);
 
     m_sendChecksumButton = new QToolButton(m_sendHeader);
-    m_sendChecksumButton->setObjectName(QStringLiteral("sendUtilityButton"));
+    m_sendChecksumButton->setObjectName(QStringLiteral("sendChecksumButton"));
     m_sendChecksumButton->setText(T("校验和"));
     m_sendChecksumButton->setToolButtonStyle(Qt::ToolButtonTextOnly);
     m_sendChecksumButton->setPopupMode(QToolButton::InstantPopup);
@@ -364,24 +366,18 @@ void MainWindow::buildUi()
 
     m_paneCollapse = new QToolButton(m_sendHeader);
     m_paneCollapse->setObjectName(QStringLiteral("paneButton"));
+    m_paneCollapse->setProperty("role", QStringLiteral("sendCollapse"));
     m_paneCollapse->setIconSize(QSize(20, 20));
     m_paneCollapse->setToolTip(QStringLiteral("折叠/展开发报窗"));
     m_paneCollapse->setCursor(Qt::PointingHandCursor);
     connect(m_paneCollapse, &QToolButton::clicked, this, [this] {
-        const QColor paneInk = theme::ThemeManager::instance().color(theme::TextTertiary);
-        if (m_send->isVisible()) {
-            m_paneHeight = qMax(60, m_send->height());
-            m_send->setVisible(false);
-            m_paneCollapse->setIcon(toolicons::icon(toolicons::Expand, paneInk));
-        } else {
-            m_send->setVisible(true);
-            m_paneCollapse->setIcon(toolicons::icon(toolicons::Collapse, paneInk));
-        }
+        setSendPaneCollapsed(!m_sendCollapsed);
     });
     headerLayout->addWidget(m_paneCollapse);
 
     m_paneClose = new QToolButton(m_sendHeader);
     m_paneClose->setObjectName(QStringLiteral("paneButton"));
+    m_paneClose->setProperty("role", QStringLiteral("sendClose"));
     m_paneClose->setIconSize(QSize(20, 20));
     m_paneClose->setToolTip(QStringLiteral("隐藏发报窗（F4）"));
     m_paneClose->setCursor(Qt::PointingHandCursor);
@@ -391,16 +387,16 @@ void MainWindow::buildUi()
     sendLayout->addWidget(m_sendHeader);
     sendLayout->addWidget(m_send, 1);
 
-    auto* splitter = new QSplitter(Qt::Vertical, content);
-    splitter->setObjectName(QStringLiteral("mainSplitter"));
-    splitter->addWidget(m_logCard);
-    splitter->addWidget(m_sendWrap);
-    splitter->setStretchFactor(0, 4);
-    splitter->setStretchFactor(1, 0);
-    splitter->setChildrenCollapsible(false);
-    splitter->setHandleWidth(8);
-    splitter->setSizes({600, 170});
-    contentLayout->addWidget(splitter, 1);
+    m_splitter = new QSplitter(Qt::Vertical, content);
+    m_splitter->setObjectName(QStringLiteral("mainSplitter"));
+    m_splitter->addWidget(m_logCard);
+    m_splitter->addWidget(m_sendWrap);
+    m_splitter->setStretchFactor(0, 4);
+    m_splitter->setStretchFactor(1, 0);
+    m_splitter->setChildrenCollapsible(false);
+    m_splitter->setHandleWidth(8);
+    m_splitter->setSizes({600, 186});
+    contentLayout->addWidget(m_splitter, 1);
     rootLayout->addWidget(content, 1);
 
     setCentralWidget(central);
@@ -609,6 +605,24 @@ void MainWindow::buildMenus()
     m_wrapAction->setCheckable(true);
     viewMenu->addSeparator();
 
+    // 整窗界面比例：缩放字体、控件高度、图标、间距和 QSS 像素。
+    QMenu* scaleMenu = viewMenu->addMenu(QStringLiteral("界面大小"));
+    m_uiScaleGroup = new QActionGroup(this);
+    m_uiScaleGroup->setExclusive(true);
+    const int currentScale = theme::ThemeManager::instance().uiScale();
+    for (const int percent : {90, 100, 110, 120}) {
+        QAction* action =
+            scaleMenu->addAction(QStringLiteral("%1%").arg(percent));
+        action->setCheckable(true);
+        action->setData(percent);
+        action->setChecked(percent == currentScale);
+        m_uiScaleGroup->addAction(action);
+    }
+    connect(m_uiScaleGroup, &QActionGroup::triggered, this, [](QAction* action) {
+        if (action != nullptr)
+            theme::ThemeManager::instance().setUiScale(action->data().toInt(), true);
+    });
+
     // 语言（新增）
     QMenu* langMenu = viewMenu->addMenu(QStringLiteral("语言"));
     auto* langGroup = new QActionGroup(this);
@@ -766,7 +780,8 @@ void MainWindow::buildActionRail()
         button->setObjectName(QStringLiteral("railButton"));
         button->setDefaultAction(action);
         button->setToolButtonStyle(Qt::ToolButtonIconOnly);
-        button->setFixedSize(36, 36);
+        const int side = theme::ThemeManager::instance().scaled(36);
+        button->setFixedSize(side, side);
         button->setIconSize(QSize(px, px));
         button->setCursor(Qt::PointingHandCursor);
         button->setAutoRaise(true);
@@ -821,8 +836,6 @@ void MainWindow::buildActionRail()
     m_asciiSendAction->setIcon(toolicons::icon(toolicons::AscSend, ink));
     m_asciiSendAction->setToolTip(QStringLiteral("ASCII 模式发送"));
 
-    addRailButton(m_paneAction);
-    addSeparator();
     addRailButton(m_openAction);
     addRailButton(m_pauseAction);
     addRailButton(m_clearAction);
@@ -842,8 +855,8 @@ void MainWindow::buildActionRail()
 void MainWindow::buildConfigBar()
 {
     auto* layout = new QHBoxLayout(m_configBar);
-    layout->setContentsMargins(12, 6, 12, 6);
-    layout->setSpacing(6);
+    layout->setContentsMargins(12, 4, 12, 4);
+    layout->setSpacing(5);
 
     m_portBox = new PopupDownComboBox(m_configBar);
     m_baudBox = new PopupDownComboBox(m_configBar);
@@ -851,6 +864,12 @@ void MainWindow::buildConfigBar()
     m_dataBox = new PopupDownComboBox(m_configBar);
     m_stopBox = new PopupDownComboBox(m_configBar);
     m_rtoBox = new PopupDownComboBox(m_configBar);
+    m_portBox->setObjectName(QStringLiteral("portBox"));
+    m_baudBox->setObjectName(QStringLiteral("baudBox"));
+    m_parityBox->setObjectName(QStringLiteral("parityBox"));
+    m_dataBox->setObjectName(QStringLiteral("dataBox"));
+    m_stopBox->setObjectName(QStringLiteral("stopBox"));
+    m_rtoBox->setObjectName(QStringLiteral("rtoBox"));
 
     m_baudBox->addItems(params::baudNames());
     m_parityBox->addItems(params::parityNames());
@@ -867,20 +886,17 @@ void MainWindow::buildConfigBar()
 
     const struct {
         QComboBox* box;
-        int width;
         const char* tip;
-    } sizing[] = {
-        {m_portBox, 92, "串口号"},
-        {m_baudBox, 88, "波特率"},
-        {m_parityBox, 88, "校验位"},
-        {m_dataBox, 62, "数据位"},
-        {m_stopBox, 62, "停止位"},
-        {m_rtoBox, 70, "读间隔超时 RTO(ms)"},
+    } tooltips[] = {
+        {m_portBox, "串口号"},
+        {m_baudBox, "波特率"},
+        {m_parityBox, "校验位"},
+        {m_dataBox, "数据位"},
+        {m_stopBox, "停止位"},
+        {m_rtoBox, "读间隔超时 RTO(ms)"},
     };
-    for (const auto& s : sizing) {
-        s.box->setFixedWidth(s.width);
-        s.box->setToolTip(T(s.tip));
-    }
+    for (const auto& target : tooltips)
+        target.box->setToolTip(T(target.tip));
 
     auto addLabel = [this, layout](const char* source) {
         auto* label = new QLabel(T(source), m_configBar);
@@ -896,7 +912,7 @@ void MainWindow::buildConfigBar()
         auto* line = new QFrame(m_configBar);
         line->setObjectName(QStringLiteral("vSep"));
         line->setFrameShape(QFrame::NoFrame);
-        line->setFixedSize(1, 20);
+        line->setFixedSize(1, theme::ThemeManager::instance().scaled(16));
         line->setAttribute(Qt::WA_StyledBackground, true);
         layout->addWidget(line);
     };
@@ -904,7 +920,8 @@ void MainWindow::buildConfigBar()
     // 刷新按钮：紧贴串口下拉框右侧，插拔设备后点一下即可重新枚举
     m_refreshPortsButton = new QToolButton(m_configBar);
     m_refreshPortsButton->setObjectName(QStringLiteral("refreshPorts"));
-    m_refreshPortsButton->setFixedSize(28, 28);
+    const int refreshSide = theme::ThemeManager::instance().scaled(24);
+    m_refreshPortsButton->setFixedSize(refreshSide, refreshSide);
     m_refreshPortsButton->setIconSize(
         QSize(theme::ThemeManager::instance().iconPx(), theme::ThemeManager::instance().iconPx()));
     m_refreshPortsButton->setCursor(Qt::PointingHandCursor);
@@ -924,6 +941,31 @@ void MainWindow::buildConfigBar()
     addSeparator();
     addField("RTO", m_rtoBox);
     layout->addStretch(1);
+    updateConfigControlWidths();
+}
+
+void MainWindow::updateConfigControlWidths()
+{
+    const auto& tm = theme::ThemeManager::instance();
+    const auto fit = [&tm](QComboBox* box, int minimumWidth) {
+        if (box == nullptr)
+            return;
+        // 主题 QSS 的 repolish 可能滞后一帧，直接使用同一套缩放后的 UI 字体测宽。
+        const QFontMetrics metrics(tm.uiFont());
+        int textWidth = 0;
+        for (int i = 0; i < box->count(); ++i)
+            textWidth = qMax(textWidth, metrics.horizontalAdvance(box->itemText(i)));
+        // 左右内边距、下拉箭头以及高 DPI 下 QStyle 的额外取整空间。
+        const int width = qMax(tm.scaled(minimumWidth), textWidth + tm.scaled(46));
+        box->setFixedWidth(width);
+    };
+
+    fit(m_portBox, 54);
+    fit(m_baudBox, 72);
+    fit(m_parityBox, 64);
+    fit(m_dataBox, 44);
+    fit(m_stopBox, 44);
+    fit(m_rtoBox, 52);
 }
 
 void MainWindow::buildStatusBar()
@@ -984,6 +1026,10 @@ void MainWindow::connectSignals()
     connect(m_titleBar, &TitleBar::minimizeRequested, this, &MainWindow::onMinimize);
     connect(m_titleBar, &TitleBar::maximizeRestoreRequested, this, &MainWindow::onMaximizeRestore);
     connect(m_titleBar, &TitleBar::closeRequested, this, &QWidget::close);
+    connect(m_splitter, &QSplitter::splitterMoved, this, [this] {
+        if (!m_sendCollapsed)
+            captureSendPaneHeight();
+    });
 
     connect(m_paneAction, &QAction::toggled, this, &MainWindow::onToggleSendPane);
     connect(m_toolBarAction, &QAction::toggled, this, &MainWindow::onToggleToolBar);
@@ -1040,6 +1086,14 @@ void MainWindow::onThemeAction(int mode)
 void MainWindow::onThemeChanged()
 {
     qInfo("main: theme changed start");
+    applyUiMetrics();
+    const qreal dpr =
+        QGuiApplication::primaryScreen() != nullptr
+            ? QGuiApplication::primaryScreen()->devicePixelRatio()
+            : 1.0;
+    if (m_titleBar != nullptr)
+        m_titleBar->setAppIcon(
+            appicon::pixmap(theme::ThemeManager::instance().scaled(20), dpr));
     refreshToolIcons();
     qInfo("main: theme icons done");
     if (m_log != nullptr) {
@@ -1064,6 +1118,13 @@ void MainWindow::onThemeChanged()
                                                     : m_themeAuto;
     if (target != nullptr && !target->isChecked())
         target->setChecked(true);
+    if (m_uiScaleGroup != nullptr) {
+        const int scale = theme::ThemeManager::instance().uiScale();
+        for (QAction* action : m_uiScaleGroup->actions()) {
+            if (action->data().toInt() == scale)
+                action->setChecked(true);
+        }
+    }
 }
 
 // 以中文原文为 key 重译菜单/工具栏/状态栏。
@@ -1194,6 +1255,7 @@ void MainWindow::retranslate()
             box->setItemText(i, T(source.at(i).toUtf8().constData()));
     }
 
+    updateConfigControlWidths();
     updateStatus();
     refreshComboPorts();
 
@@ -1237,7 +1299,8 @@ void MainWindow::refreshToolIcons()
             button->setIconSize(QSize(px, px));
     }
     if (m_refreshPortsButton != nullptr) {
-        m_refreshPortsButton->setFixedSize(px + 8, px + 8);
+        const int side = tm.scaled(24);
+        m_refreshPortsButton->setFixedSize(side, side);
         m_refreshPortsButton->setIconSize(QSize(px, px));
         m_refreshPortsButton->setIcon(toolicons::icon(toolicons::Refresh, ink));
     }
@@ -1260,9 +1323,8 @@ void MainWindow::refreshToolIcons()
     actionIcon(m_asciiSendAction, toolicons::AscSend);
 
     if (m_paneCollapse != nullptr) {
-        const bool collapsed = (m_send == nullptr) || !m_send->isVisible();
         m_paneCollapse->setIcon(
-            toolicons::icon(collapsed ? toolicons::Expand : toolicons::Collapse, paneInk));
+            toolicons::icon(m_sendCollapsed ? toolicons::Expand : toolicons::Collapse, paneInk));
     }
     if (m_paneClose != nullptr)
         m_paneClose->setIcon(toolicons::icon(toolicons::ClosePane, paneInk));
@@ -1270,6 +1332,139 @@ void MainWindow::refreshToolIcons()
     m_log->refreshPlaceholderTheme();
     if (m_send != nullptr)
         m_send->refreshPlaceholderTheme();
+}
+
+void MainWindow::applyUiMetrics()
+{
+    const auto& tm = theme::ThemeManager::instance();
+    const int scale = tm.uiScale();
+    const int previousScale = m_appliedUiScale;
+    m_appliedUiScale = scale;
+
+    if (previousScale > 0 && previousScale != scale)
+        m_paneHeight = qMax(tm.scaled(96), qRound(m_paneHeight * scale / double(previousScale)));
+
+    if (m_menuBar != nullptr)
+        m_menuBar->setFixedHeight(tm.scaled(28));
+
+    if (m_actionRail != nullptr) {
+        const int height = tm.scaled(44);
+        m_actionRail->setMinimumHeight(height);
+        m_actionRail->setMaximumHeight(height);
+        if (auto* layout = qobject_cast<QHBoxLayout*>(m_actionRail->layout()))
+            layout->setContentsMargins(tm.scaled(12), tm.scaled(4), tm.scaled(12),
+                                       tm.scaled(4));
+        for (QToolButton* button : m_railButtons)
+            button->setFixedSize(tm.scaled(36), tm.scaled(36));
+        for (QFrame* separator :
+             m_actionRail->findChildren<QFrame*>(QStringLiteral("railSeparator"))) {
+            separator->setFixedWidth(1);
+            separator->setFixedHeight(tm.scaled(20));
+        }
+    }
+
+    if (m_configBar != nullptr) {
+        const int height = tm.scaled(36);
+        m_configBar->setMinimumHeight(height);
+        m_configBar->setMaximumHeight(height);
+        if (auto* layout = qobject_cast<QHBoxLayout*>(m_configBar->layout())) {
+            layout->setContentsMargins(tm.scaled(12), tm.scaled(4), tm.scaled(12),
+                                       tm.scaled(4));
+            layout->setSpacing(tm.scaled(5));
+        }
+        for (QFrame* separator :
+             m_configBar->findChildren<QFrame*>(QStringLiteral("vSep")))
+            separator->setFixedSize(1, tm.scaled(16));
+    }
+
+    if (auto* content = findChild<QWidget*>(QStringLiteral("contentArea"))) {
+        if (auto* layout = qobject_cast<QVBoxLayout*>(content->layout())) {
+            layout->setContentsMargins(tm.scaled(12), tm.scaled(10), tm.scaled(12),
+                                       tm.scaled(10));
+            layout->setSpacing(tm.scaled(8));
+        }
+    }
+
+    const int headerHeight = tm.scaled(36);
+    if (m_logHeader != nullptr)
+        m_logHeader->setFixedHeight(headerHeight);
+    if (m_sendHeader != nullptr)
+        m_sendHeader->setFixedHeight(headerHeight);
+    for (QWidget* header : {m_logHeader, m_sendHeader}) {
+        if (header == nullptr)
+            continue;
+        if (auto* layout = qobject_cast<QHBoxLayout*>(header->layout())) {
+            layout->setContentsMargins(tm.scaled(12), 0, tm.scaled(12), 0);
+            layout->setSpacing(tm.scaled(8));
+        }
+    }
+
+    if (m_sendModeBox != nullptr)
+        m_sendModeBox->setMinimumWidth(tm.scaled(86));
+    if (m_sendIntervalBox != nullptr)
+        m_sendIntervalBox->setFixedWidth(tm.scaled(94));
+    for (QToolButton* button : {m_paneCollapse, m_paneClose}) {
+        if (button != nullptr)
+            button->setIconSize(QSize(tm.scaled(20), tm.scaled(20)));
+    }
+    if (m_refreshPortsButton != nullptr) {
+        const int side = tm.scaled(24);
+        m_refreshPortsButton->setFixedSize(side, side);
+    }
+    if (m_splitter != nullptr)
+        m_splitter->setHandleWidth(tm.scaled(8));
+
+    updateConfigControlWidths();
+    setSendPaneCollapsed(m_sendCollapsed);
+}
+
+void MainWindow::setSendPaneCollapsed(bool collapsed)
+{
+    if (m_send == nullptr || m_sendWrap == nullptr || m_sendHeader == nullptr
+        || m_splitter == nullptr)
+        return;
+
+    if (collapsed && !m_sendCollapsed)
+        captureSendPaneHeight();
+    m_sendCollapsed = collapsed;
+    const auto& tm = theme::ThemeManager::instance();
+
+    if (collapsed) {
+        const int targetHeight = qMax(1, m_sendHeader->height() > 0
+                                            ? m_sendHeader->height()
+                                            : tm.scaled(36));
+        m_send->hide();
+        m_sendWrap->setMinimumHeight(targetHeight);
+        m_sendWrap->setMaximumHeight(targetHeight);
+        QList<int> sizes = m_splitter->sizes();
+        if (sizes.size() == 2) {
+            const int total = sizes.at(0) + sizes.at(1);
+            if (total > targetHeight)
+                m_splitter->setSizes({total - targetHeight, targetHeight});
+        }
+    } else {
+        m_sendWrap->setMinimumHeight(tm.scaled(96));
+        m_sendWrap->setMaximumHeight(QWIDGETSIZE_MAX);
+        m_send->show();
+
+        QList<int> sizes = m_splitter->sizes();
+        if (sizes.size() == 2) {
+            const int desired = qMax(tm.scaled(96), m_paneHeight);
+            int total = sizes.at(0) + sizes.at(1);
+            if (total <= desired)
+                total = desired + tm.scaled(320);
+            m_splitter->setSizes({qMax(tm.scaled(220), total - desired), desired});
+        }
+    }
+    refreshToolIcons();
+}
+
+void MainWindow::captureSendPaneHeight()
+{
+    if (m_sendCollapsed || m_sendWrap == nullptr || !m_sendWrap->isVisible())
+        return;
+    if (m_sendWrap->height() > 0)
+        m_paneHeight = qMax(theme::ThemeManager::instance().scaled(96), m_sendWrap->height());
 }
 
 // ---------------------------------------------------------------------------
@@ -1365,9 +1560,9 @@ void MainWindow::loadSettings()
     m_autoSave.enabled = settings::getInt(QStringLiteral("Settings/ASEnabled"), 0) != 0;
     m_autoSave.clearAfterSave = settings::getInt(QStringLiteral("Settings/ASClear"), 0) != 0;
 
-    m_paneHeight = settings::getInt(QStringLiteral("Settings/PaneHeight"), 150);
-    if (m_paneHeight < 60 || m_paneHeight > 2000)
-        m_paneHeight = 150;
+    m_paneHeight = settings::getInt(QStringLiteral("Settings/PaneHeight"), 186);
+    if (m_paneHeight < 96 || m_paneHeight > 2000)
+        m_paneHeight = 186;
 
     for (int i = 0; i < kRecentMax; ++i) {
         const QString path = settings::getStr(QStringLiteral("Settings/Recent%1").arg(i + 1));
@@ -1383,7 +1578,18 @@ void MainWindow::loadSettings()
         mode = theme::Mode::Light;
     else if (themeValue == QLatin1String("dark"))
         mode = theme::Mode::Dark;
+    const int uiScale =
+        settings::getInt(QStringLiteral("Settings/UiScale"),
+                         theme::ThemeManager::instance().uiScale());
+    theme::ThemeManager::instance().setUiScale(uiScale, false);
     theme::ThemeManager::instance().setMode(mode, false);
+    if (m_uiScaleGroup != nullptr) {
+        const int appliedScale = theme::ThemeManager::instance().uiScale();
+        for (QAction* action : m_uiScaleGroup->actions()) {
+            if (action->data().toInt() == appliedScale)
+                action->setChecked(true);
+        }
+    }
     QAction* themeTarget = (mode == theme::Mode::Light)   ? m_themeLight
                            : (mode == theme::Mode::Dark) ? m_themeDark
                                                          : m_themeAuto;
@@ -1489,8 +1695,8 @@ void MainWindow::saveSettings()
     settings::setInt(QStringLiteral("Settings/ASEnabled"), m_autoSave.enabled ? 1 : 0);
     settings::setInt(QStringLiteral("Settings/ASClear"), m_autoSave.clearAfterSave ? 1 : 0);
 
-    if (m_send != nullptr && m_send->isVisible())
-        settings::setInt(QStringLiteral("Settings/PaneHeight"), qMax(60, m_send->height()));
+    captureSendPaneHeight();
+    settings::setInt(QStringLiteral("Settings/PaneHeight"), qMax(96, m_paneHeight));
 
     settings::sync();
 }
@@ -1555,6 +1761,7 @@ void MainWindow::refreshComboPorts()
         m_portBox->setEnabled(false);
         m_portBox->setToolTip(QStringLiteral("未检测到可用串口。插入设备后按 F7 刷新"));
         loadPortConfig(m_curCom);
+        updateConfigControlWidths();
         updateUiState();
         return;
     }
@@ -1585,6 +1792,7 @@ void MainWindow::refreshComboPorts()
                                     .arg(names.join(QStringLiteral("、"))));
     // 刷新后必须重算“打开”按钮与参数框的启用状态：设备可能在程序启动后
     // 才插入，若只更新下拉、不刷新状态，按钮会一直停留在禁用态。
+    updateConfigControlWidths();
     updateUiState();
 }
 
@@ -2183,8 +2391,13 @@ void MainWindow::onToggleConfigBar(bool on)
 
 void MainWindow::onToggleSendPane(bool on)
 {
-    if (m_sendWrap != nullptr)
+    if (m_sendWrap != nullptr) {
+        if (!on)
+            captureSendPaneHeight();
         m_sendWrap->setVisible(on);
+        if (on)
+            setSendPaneCollapsed(m_sendCollapsed);
+    }
     if (m_paneAction != nullptr && m_paneAction->isChecked() != on)
         m_paneAction->setChecked(on);
     if (m_sendMetrics != nullptr)
