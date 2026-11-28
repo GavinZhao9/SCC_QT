@@ -65,9 +65,16 @@ if(SCC_BUILD_GUI)
         src/ui/LogView.cpp
         src/ui/SendPane.cpp
         src/ui/Dialogs.cpp
+        src/ui/AppleStyle.cpp
+        src/ui/AppIcon.cpp
+        src/ui/TitleBar.cpp
+        src/ui/UiAssets.cpp
+        src/ui/WindowChrome.cpp
     )
 
-    target_link_libraries(SCC PRIVATE scc_core Qt6::Gui Qt6::Widgets dwmapi)
+    find_package(Qt6 REQUIRED COMPONENTS PrintSupport)
+
+    target_link_libraries(SCC PRIVATE scc_core Qt6::Gui Qt6::Widgets Qt6::PrintSupport dwmapi)
 
     if(MSVC)
         # C4458：参数名 data 与 QWidget::data 同名。Qt 项目中这是纯噪音，

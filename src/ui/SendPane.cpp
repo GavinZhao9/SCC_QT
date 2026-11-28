@@ -21,7 +21,9 @@ constexpr int kTabWidth = 4;
 SendPane::SendPane(QWidget* parent)
     : QPlainTextEdit(parent)
 {
-    QFont mono(theme::logFontFamily(), 10);
+    QFont mono;
+    mono.setFamilies({theme::logFontFamily(), theme::logFontFallback()});
+    mono.setPointSizeF(10.0);
     mono.setStyleHint(QFont::Monospace);
     mono.setFixedPitch(true);
     setFont(mono);
@@ -32,6 +34,10 @@ SendPane::SendPane(QWidget* parent)
         QStringLiteral("每行一帧，字节间用空格分隔，例如：01 03 00 00 00 01\n"
                        "Ctrl+Enter 发送当前行 · Ctrl+Alt+A 转十六进制 · Ctrl+Alt+H 转文本 · "
                        "Ctrl+Alt+P 检查格式"));
+
+    QPalette pal = palette();
+    pal.setColor(QPalette::PlaceholderText, QColor(0x8e, 0x8e, 0x93));
+    setPalette(pal);
     document()->setDocumentMargin(6);
 
     connect(this, &QPlainTextEdit::cursorPositionChanged, this, &SendPane::emitCursorInfo);

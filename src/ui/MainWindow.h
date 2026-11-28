@@ -3,6 +3,7 @@
 #include <QByteArray>
 #include <QMainWindow>
 #include <QString>
+#include <QStringList>
 
 #include "core/PortConfig.h"
 #include "core/SerialManager.h"
@@ -10,14 +11,19 @@
 #include "ui/LogView.h"
 
 class QAction;
+class QCloseEvent;
 class QComboBox;
 class QLabel;
+class QMenu;
+class QMenuBar;
 class QTimer;
+class QToolButton;
 
 namespace scc {
 
 class LogView;
 class SendPane;
+class TitleBar;
 
 class MainWindow : public QMainWindow
 {
@@ -29,6 +35,9 @@ public:
 
 protected:
     void closeEvent(QCloseEvent* event) override;
+    void changeEvent(QEvent* event) override;
+    void showEvent(QShowEvent* event) override;
+    bool nativeEvent(const QByteArray& eventType, void* message, qintptr* result) override;
 
 private slots:
     void onPortBoxChanged(int index);
@@ -49,6 +58,8 @@ private slots:
     void onShowAutoSave();
     void onOpenLog();
     void onSaveLog();
+    void onSaveLogAs();
+    void onPrintLog();
     void onClearLog();
     void onToggleCycle(bool on);
     void onToggleTrigger(bool on);
@@ -67,14 +78,28 @@ private slots:
     void onToggleAddEtx(bool on);
     void onToggleAddEnter(bool on);
     void onToggleAddEcho(bool on);
+    void onToggleConfigBar(bool on);
+    void onToggleSendPane(bool on);
     void onWindowLayout(int layout);
     void onShowAbout();
+    void onShowUsage();
     void onValidationFailed(const QString& error, int positionInLine);
+    void onUpdateLockIndicators();
+    void onMinimize();
+    void onMaximizeRestore();
+    void onToggleMaximizeState();
+    void onEditUndo();
+    void onEditCut();
+    void onEditCopy();
+    void onEditPaste();
+    void onEditSelectAll();
+    void onOpenRecent(int index);
+    void onUpdateRecentMenu();
 
 private:
     void buildUi();
     void buildMenus();
-    void buildToolBar();
+    void buildConfigBar();
     void buildStatusBar();
     void connectSignals();
     void loadSettings();
@@ -84,21 +109,29 @@ private:
     void applyFilterToLog();
     void updateUiState();
     void updateStatus();
+    void updateTitleStatus();
     void refreshComboPorts();
+    void refreshRecentMenu();
+    void addToRecent(const QString& path);
     PortConfig currentPortConfigFromUi() const;
     bool sendLine(int comNo, int lineIndex);
-    bool parseLineAt(int lineIndex, QByteArray* bytes, QString* error) const;
     void checkTrigger(int comNo, const QByteArray& received);
     void forwardIfNeeded(int comNo, const QByteArray& data);
     void applyAutoSaveTimer();
     void showInfo(const QString& title, const QString& text);
     QString formatForCompare(const QByteArray& data) const;
     QString sendPaneLine(int lineIndex) const;
+    void applyRoundedCorners();
 
     SerialManager m_serial;
     LogView* m_log = nullptr;
     SendPane* m_send = nullptr;
 
+    TitleBar* m_titleBar = nullptr;
+    QMenuBar* m_menuBar = nullptr;
+    QWidget* m_configBar = nullptr;
+    QWidget* m_sendHeader = nullptr;
+    QLabel* m_sendMetrics = nullptr;
     QComboBox* m_portBox = nullptr;
     QComboBox* m_baudBox = nullptr;
     QComboBox* m_parityBox = nullptr;
@@ -106,6 +139,12 @@ private:
     QComboBox* m_stopBox = nullptr;
     QComboBox* m_rtoBox = nullptr;
     QComboBox* m_flowBox = nullptr;
+
+    QToolButton* m_openButton = nullptr;
+    QToolButton* m_sendButton = nullptr;
+    QToolButton* m_chipSend = nullptr;
+    QToolButton* m_chipTime = nullptr;
+    QToolButton* m_chipPause = nullptr;
 
     QAction* m_openAction = nullptr;
     QAction* m_cycleAction = nullptr;
@@ -125,10 +164,19 @@ private:
     QAction* m_etxAction = nullptr;
     QAction* m_enterAction = nullptr;
     QAction* m_echoAction = nullptr;
+    QAction* m_configBarAction = nullptr;
+    QAction* m_sendPaneAction = nullptr;
 
-    QLabel* m_statusPort = nullptr;
-    QLabel* m_statusCursor = nullptr;
-    QLabel* m_statusCounters = nullptr;
+    QMenu* m_recentMenu = nullptr;
+    QAction* m_recentActions[4] = {nullptr, nullptr, nullptr, nullptr};
+
+    QLabel* m_stateChip = nullptr;
+    QLabel* m_countChip = nullptr;
+    QLabel* m_posChip = nullptr;
+    QLabel* m_capsChip = nullptr;
+    QLabel* m_numChip = nullptr;
+    QLabel* m_scrollChip = nullptr;
+    QTimer* m_lockTimer = nullptr;
 
     LogOptions m_logOptions;
     bool m_asciiSend = false;
@@ -147,6 +195,9 @@ private:
     QTimer* m_cycleTimer = nullptr;
     QTimer* m_triggerTimer = nullptr;
     QTimer* m_autoSaveTimer = nullptr;
+
+    QString m_lastSavePath;
+    QStringList m_recentFiles;
 
     int m_cycleLine = 0;
     int m_pendingTriggerRule = -1;

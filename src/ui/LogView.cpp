@@ -34,16 +34,22 @@ LogView::LogView(QWidget* parent)
     setFrameShape(QFrame::NoFrame);
     document()->setDocumentMargin(6);
 
-    QFont mono(theme::logFontFamily(), 10);
+    QFont mono;
+    mono.setFamilies({theme::logFontFamily(), theme::logFontFallback()});
+    mono.setPointSizeF(10.0);
     mono.setStyleHint(QFont::Monospace);
     mono.setFixedPitch(true);
     setFont(mono);
 
-    m_fmtTime = makeFormat(QColor(0x83, 0x89, 0x92));
-    m_fmtPort = makeFormat(QColor(0xd8, 0xa8, 0x4a), true);
-    m_fmtArrow = makeFormat(QColor(0x83, 0x89, 0x92));
-    m_fmtRecv = makeFormat(QColor(0x6c, 0xb6, 0xff));
-    m_fmtSend = makeFormat(QColor(0xff, 0x8b, 0x6b));
+    setPlaceholderText(
+        QStringLiteral("尚未打开串口\n\n选择串口与波特率后，点击「打开串口」开始监视\n"
+                       "Ctrl+O 打开/关闭串口　Ctrl+L 清空"));
+
+    m_fmtTime = makeFormat(theme::logTime());
+    m_fmtPort = makeFormat(theme::logPort(), true);
+    m_fmtArrow = makeFormat(theme::textTertiary());
+    m_fmtRecv = makeFormat(theme::logRecv());
+    m_fmtSend = makeFormat(theme::logSend());
     m_fmtNotice = makeFormat(QColor(0x7c, 0xd0, 0x8a));
 }
 
@@ -118,7 +124,8 @@ void LogView::appendSegments(int comNo, const QString& payload, bool received)
         cur.insertText(QStringLiteral(" "), m_fmtArrow);
     }
     if (m_opt.showDir)
-        cur.insertText(received ? QStringLiteral("↑ ") : QStringLiteral("↓ "), m_fmtArrow);
+        cur.insertText(received ? QStringLiteral("↑ ") : QStringLiteral("↓ "),
+                       received ? m_fmtRecv : m_fmtSend);
 
     cur.insertText(payload, received ? m_fmtRecv : m_fmtSend);
     cur.insertText(QStringLiteral("\n"), m_fmtArrow);
