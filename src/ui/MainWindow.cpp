@@ -503,28 +503,6 @@ void MainWindow::buildMenus()
     m_wrapAction->setCheckable(true);
     viewMenu->addSeparator();
 
-    // 字号（新增）
-    QMenu* fontMenu = viewMenu->addMenu(QStringLiteral("字体大小"));
-    auto* fontGroup = new QActionGroup(this);
-    fontGroup->setExclusive(true);
-    const struct {
-        const char* label;
-        int percent;
-    } fontSizes[] = {{"小", 90}, {"标准", 100}, {"大", 110}, {"特大", 120}};
-    const int currentScale = theme::ThemeManager::instance().fontScale();
-    for (const auto& size : fontSizes) {
-        QAction* action = fontMenu->addAction(QString::fromUtf8(size.label));
-        action->setCheckable(true);
-        action->setData(size.percent);
-        action->setChecked(size.percent == currentScale);
-        fontGroup->addAction(action);
-    }
-    connect(fontGroup, &QActionGroup::triggered, this, [](QAction* action) {
-        if (action == nullptr)
-            return;
-        theme::ThemeManager::instance().setFontScale(action->data().toInt(), true);
-    });
-
     // 语言（新增）
     QMenu* langMenu = viewMenu->addMenu(QStringLiteral("语言"));
     auto* langGroup = new QActionGroup(this);
@@ -1056,13 +1034,9 @@ void MainWindow::refreshToolIcons()
     const QColor ink = theme::ThemeManager::instance().color(theme::TextSecondary);
     const int px = theme::ThemeManager::instance().iconPx();
 
-    // 图标尺寸必须显式落到每个按钮上：只设 toolbar->setIconSize 时，
-    // 一旦行高（26）容不下 iconSize+padding，Qt 会把按钮挤小并缩图，
-    // 之后再调回来也不会自动恢复。这里同时把行高按图标重算。
+    // 图标尺寸显式落到每个按钮上，避免依赖布局推导（行高 - padding）把图标挤小
     if (m_toolBar != nullptr) {
-        const int rowHeight = qMax(26, px + 8);
         m_toolBar->setIconSize(QSize(px, px));
-        m_toolBar->setFixedHeight(rowHeight);
         const int buttonSide = px + 6;
         for (QToolButton* button : m_toolBar->findChildren<QToolButton*>()) {
             button->setIconSize(QSize(px, px));
@@ -1213,8 +1187,6 @@ void MainWindow::loadSettings()
     else if (themeValue == QLatin1String("dark"))
         mode = theme::Mode::Dark;
     theme::ThemeManager::instance().setMode(mode, false);
-    theme::ThemeManager::instance().setFontScale(
-        settings::getInt(QStringLiteral("Settings/FontScale"), 100), false);
     QAction* themeTarget = (mode == theme::Mode::Light)   ? m_themeLight
                            : (mode == theme::Mode::Dark) ? m_themeDark
                                                          : m_themeAuto;

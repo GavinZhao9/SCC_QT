@@ -797,47 +797,7 @@ QPalette ThemeManager::palette() const
 
 namespace {
 
-// 按百分比缩放样式表里所有 font-size: Npx；内边距/圆角/行高不动，
-// 这样调字号只影响文字，不会破坏已经对齐好的间距体系。
-QString scaleFontSizes(const QString& sheet, int percent)
-{
-    if (percent == 100)
-        return sheet;
-    static const QRegularExpression re(QStringLiteral("font-size:\\s*(\\d+)px"));
-    QString out;
-    out.reserve(sheet.size() + 128);
-    int last = 0;
-    auto it = re.globalMatch(sheet);
-    while (it.hasNext()) {
-        const QRegularExpressionMatch m = it.next();
-        out += sheet.mid(last, m.capturedStart() - last);
-        const int px = m.captured(1).toInt();
-        out += QStringLiteral("font-size: %1px").arg(qMax(8, qRound(px * percent / 100.0)));
-        last = m.capturedEnd();
-    }
-    out += sheet.mid(last);
-    return out;
-}
-
 } // namespace
-
-int ThemeManager::iconPx() const
-{
-    const int px = qRound(18.0 * m_fontScale / 100.0);
-    return qBound(16, px, 22);
-}
-
-void ThemeManager::setFontScale(int percent, bool persist)
-{
-    // 90~120：再大 26px 的菜单/工具栏行高会被文字挤到贴边，再小中文笔画会糊
-    percent = qBound(90, percent, 120);
-    if (m_fontScale == percent)
-        return;
-    m_fontScale = percent;
-    if (persist)
-        settings::setInt(QStringLiteral("Settings/FontScale"), percent);
-    apply();
-}
 
 void ThemeManager::setMode(Mode mode, bool persist)
 {
@@ -917,12 +877,11 @@ void ThemeManager::apply()
         dark ? QFont::NoSubpixelAntialias : QFont::PreferDefault;
 
     QFont uiFont(QStringLiteral("Microsoft YaHei UI"), 9);
-    uiFont.setPointSizeF(9.0 * m_fontScale / 100.0);
     uiFont.setStyleStrategy(strategy);
 
     QFont monoFont;
     monoFont.setFamilies({QStringLiteral("Cascadia Mono"), QStringLiteral("Consolas")});
-    monoFont.setPointSizeF(10.0 * m_fontScale / 100.0);
+    monoFont.setPointSizeF(10.0);
     monoFont.setStyleHint(QFont::Monospace);
     monoFont.setFixedPitch(true);
     monoFont.setStyleStrategy(strategy);
@@ -956,7 +915,7 @@ void ThemeManager::apply()
 
     // 3) 先调色板再样式表：QSS 只覆盖显式项，顺序反了会闪一帧亮色
     m_app->setPalette(palette());
-    m_app->setStyleSheet(scaleFontSizes(sheet, m_fontScale));
+    m_app->setStyleSheet(sheet);
 
     // 4) 顶层窗口的 DWM 标题栏与圆角
     const QWidgetList tops = QApplication::topLevelWidgets();

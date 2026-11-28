@@ -82,16 +82,15 @@ void WindowButton::paintEvent(QPaintEvent*)
 
     const QColor glyph =
         (isClose && active) ? tm.color(theme::OnAccent) : tm.color(theme::TextPrimary);
-    // 笔画随字号缩放：1.1px 落在像素中间会被 AA 摊成两行各 55%，峰值亮度只剩一半
-    const qreal scalePct = tm.fontScale() / 100.0;
-    const qreal penWidth = qMax<qreal>(1.5, 1.2 * devicePixelRatioF()) * scalePct;
+    // 笔画固定 1.5px：1.1px 落在像素中间会被 AA 摊成两行各 55%，峰值亮度只剩一半
+    const qreal penWidth = qMax<qreal>(1.5, 1.2 * devicePixelRatioF());
     QPen pen(glyph, penWidth, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin);
     p.setPen(pen);
     p.setBrush(Qt::NoBrush);
 
     // 字形中心吸附到半像素，保证笔画满覆盖
     const QPointF c(std::floor(width() / 2.0) + 0.5, std::floor(height() / 2.0) + 0.5);
-    const qreal h = 6.0 * scalePct; // 12x12 字形区，随字号缩放
+    const qreal h = 6.0; // 12x12 字形区
 
     switch (m_kind) {
     case Minimize:
