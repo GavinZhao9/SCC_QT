@@ -231,6 +231,17 @@ void MainWindow::buildUi()
     m_toolBar->setToolButtonStyle(Qt::ToolButtonIconOnly);
     rootLayout->addWidget(m_toolBar);
 
+    // 图标行与参数行之间留 3px 间隙 + 1px 深色线：
+    // 只靠 1px 低对比边框读不出分隔，两行会并成一条带子
+    rootLayout->addSpacing(3);
+    auto* rowSep = new QFrame(central);
+    rowSep->setObjectName(QStringLiteral("rowSep"));
+    rowSep->setFrameShape(QFrame::NoFrame);
+    rowSep->setFixedHeight(1);
+    rowSep->setAttribute(Qt::WA_StyledBackground, true);
+    rootLayout->addWidget(rowSep);
+    rootLayout->addSpacing(3);
+
     m_configBar = new QWidget(central);
     m_configBar->setObjectName(QStringLiteral("configBar"));
     m_configBar->setAttribute(Qt::WA_StyledBackground, true);

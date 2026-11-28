@@ -226,6 +226,14 @@ QMenu::indicator {
     background-color: @BgChrome@;
     border-bottom: 1px solid @BorderBand@;
 }
+/* 图标行与参数行之间的实体分隔条：两行内容性质不同（图标 vs 输入框），
+   仅靠 1px 边框在 1.2:1 对比下读不出来，这里用 1px 实心控件 + 更深的描边色 */
+QFrame#rowSep {
+    background-color: @BorderStrong@;
+    border: none;
+    min-height: 1px;
+    max-height: 1px;
+}
 #configBar QFrame#vSep {
     background: @BorderStrong@;
     min-width: 1px;
