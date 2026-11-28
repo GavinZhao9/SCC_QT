@@ -21,6 +21,7 @@
 #include <QCloseEvent>
 #include <QComboBox>
 #include <QDateTime>
+#include <QDialog>
 #include <QDir>
 #include <QFile>
 #include <QFileDialog>
@@ -38,13 +39,16 @@
 #include <QPrintDialog>
 #include <QPrintPreviewDialog>
 #include <QPrinter>
+#include <QSaveFile>
 #include <QScreen>
 #include <QSignalBlocker>
 #include <QSpinBox>
 #include <QSplitter>
+#include <QStandardPaths>
 #include <QStatusBar>
 #include <QStyle>
 #include <QTextBlock>
+#include <QTextBrowser>
 #include <QTextCursor>
 #include <QTextDocument>
 #include <QTimer>
@@ -74,6 +78,27 @@ constexpr int kMaxLogLines = 20000;
 constexpr int kFlushIntervalMs = 16;
 constexpr int kResizeBorder = 6;
 constexpr int kRecentMax = 10;
+
+QString sendPaneDraftPath()
+{
+    const QString directory =
+        QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
+    if (directory.isEmpty())
+        return {};
+
+    QString fileName = QStringLiteral("send-pane");
+    const QString profile = settings::profileName();
+    if (!profile.isEmpty()) {
+        fileName += QLatin1Char('-');
+        for (const QChar ch : profile) {
+            fileName += ch.isLetterOrNumber() || ch == QLatin1Char('_')
+                            || ch == QLatin1Char('-')
+                        ? ch
+                        : QLatin1Char('_');
+        }
+    }
+    return QDir(directory).filePath(fileName + QStringLiteral(".txt"));
+}
 
 QString extractRtfText(const QByteArray& raw)
 {
@@ -186,6 +211,7 @@ MainWindow::MainWindow(QWidget* parent)
     buildConfigBar();
     buildStatusBar();
     connectSignals();
+    loadSendPaneDraft();
     loadSettings();
     applyUiMetrics();
     loadPortConfig(m_curCom);
@@ -1700,6 +1726,34 @@ void MainWindow::saveSettings()
     settings::sync();
 }
 
+void MainWindow::loadSendPaneDraft()
+{
+    if (m_send == nullptr)
+        return;
+    const QString path = sendPaneDraftPath();
+    if (path.isEmpty())
+        return;
+    QFile file(path);
+    if (!file.open(QIODevice::ReadOnly))
+        return;
+    m_send->setPlainText(QString::fromUtf8(file.readAll()));
+    m_send->moveCursor(QTextCursor::Start);
+}
+
+void MainWindow::saveSendPaneDraft()
+{
+    if (m_send == nullptr)
+        return;
+    const QString path = sendPaneDraftPath();
+    if (path.isEmpty() || !QDir().mkpath(QFileInfo(path).absolutePath()))
+        return;
+    QSaveFile file(path);
+    if (!file.open(QIODevice::WriteOnly | QIODevice::Truncate))
+        return;
+    file.write(m_send->toPlainText().toUtf8());
+    file.commit();
+}
+
 void MainWindow::loadPortConfig(int comNo)
 {
     if (comNo < 0)
@@ -2859,8 +2913,24 @@ void MainWindow::onShowAbout()
             "<p>报文文件格式为 UTF-8 纯文本，旧 RTF 文件可导入（有损）。</p>")
             .arg(QString::fromUtf8(appinfo::Name), QString::fromLatin1(appinfo::Version),
                  projectUrl, QString::fromLatin1(appinfo::Author), email);
-    QMessageBox::about(
-        this, QStringLiteral("关于 NSCC"), body);
+    QDialog dialog(this);
+    dialog.setObjectName(QStringLiteral("aboutDialog"));
+    dialog.setWindowTitle(QStringLiteral("关于 NSCC"));
+    dialog.setWindowIcon(appicon::icon());
+    dialog.setModal(true);
+    dialog.resize(560, 500);
+
+    auto* layout = new QVBoxLayout(&dialog);
+    layout->setContentsMargins(16, 14, 16, 16);
+    auto* content = new QTextBrowser(&dialog);
+    content->setObjectName(QStringLiteral("aboutText"));
+    content->setFrameShape(QFrame::NoFrame);
+    content->setOpenExternalLinks(true);
+    content->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+    content->setVerticalScrollBarPolicy(Qt::ScrollBarAsNeeded);
+    content->setHtml(body);
+    layout->addWidget(content);
+    dialog.exec();
 }
 
 void MainWindow::showInfo(const QString& title, const QString& text)
@@ -2875,6 +2945,7 @@ void MainWindow::closeEvent(QCloseEvent* event)
     m_triggerTimer->stop();
     m_autoSaveTimer->stop();
     m_lockTimer->stop();
+    saveSendPaneDraft();
     saveSettings();
     qInfo("main: closeEvent settings saved");
     m_serial.closeAll();

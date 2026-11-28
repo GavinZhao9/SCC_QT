@@ -123,6 +123,8 @@ private:
     void connectSignals();
     void loadSettings();
     void saveSettings();
+    void loadSendPaneDraft();
+    void saveSendPaneDraft();
     void loadPortConfig(int comNo);
     void storePortConfig(int comNo);
     void applyFilterToLog();
