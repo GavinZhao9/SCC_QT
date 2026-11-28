@@ -44,6 +44,8 @@ target_compile_definitions(scc_core PUBLIC
 
 if(MSVC)
     target_compile_options(scc_core PUBLIC /W4 /permissive- /utf-8 /Zc:__cplusplus)
+    set(CMAKE_RC_FLAGS
+        "${CMAKE_RC_FLAGS} /I \"${CMAKE_CURRENT_SOURCE_DIR}/resources\"")
 endif()
 
 # ---------------------------------------------------------------------------
