@@ -1893,6 +1893,9 @@ void MainWindow::updateStatus()
 {
     const bool open = m_serial.isOpen(m_curCom);
     const bool hasPort = (m_curCom >= 0);
+    if (m_log != nullptr) {
+        m_log->setPortOpen(open, hasPort ? SerialManager::comName(m_curCom) : QString());
+    }
     QString state = QStringLiteral("idle");
     QString text = T("就绪");
     if (!hasPort && !open) {
@@ -2022,11 +2025,13 @@ void MainWindow::onDefaultParams()
 void MainWindow::onPortOpened(int comNo)
 {
     m_log->appendNotice(QStringLiteral("=== %1 已打开 ===").arg(SerialManager::comName(comNo)));
+    updateStatus();
 }
 
 void MainWindow::onPortClosed(int comNo)
 {
     m_log->appendNotice(QStringLiteral("=== %1 已关闭 ===").arg(SerialManager::comName(comNo)));
+    updateStatus();
 }
 
 void MainWindow::onPortError(int comNo, const QString& message)
@@ -2034,6 +2039,7 @@ void MainWindow::onPortError(int comNo, const QString& message)
     m_log->appendNotice(
         QStringLiteral("!!! %1：%2").arg(SerialManager::comName(comNo)).arg(message));
     updateUiState();
+    updateStatus();
 }
 
 void MainWindow::onDataBurst(int comNo, const QByteArray& data)

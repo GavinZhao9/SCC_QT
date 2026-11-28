@@ -75,14 +75,21 @@ bool LogView::viewportEvent(QEvent* event)
     const int left = vp.left() + 16;
     const int top = vp.top() + 14;
     const int width = qMax(0, vp.width() - 32);
+    const QString title =
+        m_portOpen
+            ? (m_portName.isEmpty() ? T("串口已打开，等待报文")
+                                    : T("%1 已连接，等待报文").arg(m_portName))
+            : T("尚未打开串口");
+    const QString hint =
+        m_portOpen
+            ? T("收到或发送的数据将显示在这里 · Ctrl+D 清除 · F4 发报窗")
+            : T("选择串口后按 F5 开始监视 · Ctrl+D 清除 · F4 发报窗");
     p.setFont(titleFont);
     p.setPen(tm.color(theme::TextSecondary));
-    p.drawText(QRect(left, top, width, 20), Qt::AlignLeft | Qt::AlignVCenter,
-               T("尚未打开串口"));
+    p.drawText(QRect(left, top, width, 20), Qt::AlignLeft | Qt::AlignVCenter, title);
     p.setFont(hintFont);
     p.setPen(tm.color(theme::TextTertiary));
-    p.drawText(QRect(left, top + 20, width, 20), Qt::AlignLeft | Qt::AlignVCenter,
-               T("选择串口后按 F5 开始监视 · Ctrl+D 清除 · F4 发报窗"));
+    p.drawText(QRect(left, top + 20, width, 20), Qt::AlignLeft | Qt::AlignVCenter, hint);
     return handled;
 }
 
@@ -181,6 +188,15 @@ void LogView::setContent(const QString& text)
 {
     setPlainText(text);
     verticalScrollBar()->setValue(verticalScrollBar()->maximum());
+}
+
+void LogView::setPortOpen(bool open, const QString& portName)
+{
+    if (m_portOpen == open && m_portName == portName)
+        return;
+    m_portOpen = open;
+    m_portName = open ? portName : QString();
+    update();
 }
 
 void LogView::appendData(int comNo, const QByteArray& data, bool received)

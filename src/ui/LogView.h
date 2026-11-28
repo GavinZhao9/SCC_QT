@@ -38,6 +38,7 @@ public:
     void setMaxLines(int lines);
     void clearAll();
     void setContent(const QString& text);
+    void setPortOpen(bool open, const QString& portName = QString());
 
     // 主题切换：重建格式对象并给已有文本重新上色
     void refreshThemeFormats();
@@ -60,6 +61,8 @@ private:
     QTextCharFormat m_fmtRecv;
     QTextCharFormat m_fmtSend;
     QTextCharFormat m_fmtNotice;
+    bool m_portOpen = false;
+    QString m_portName;
 };
 
 } // namespace scc

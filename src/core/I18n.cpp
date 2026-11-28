@@ -268,6 +268,10 @@ const Entry kTable[] = {
     {"奇校验", "Odd"},
     {"偶校验", "Even"},
     {"无", "None"},
+    {"串口已打开，等待报文", "Serial port open - waiting for data"},
+    {"%1 已连接，等待报文", "%1 connected - waiting for data"},
+    {"收到或发送的数据将显示在这里 · Ctrl+D 清除 · F4 发报窗",
+     "Incoming and outgoing data will appear here · Ctrl+D Clear · F4 Send Pane"},
 
     // 窗口/发报窗
     {"NSCC-串口监视工具", "NSCC - Serial Port Monitor"},
