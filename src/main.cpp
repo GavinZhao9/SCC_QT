@@ -7,6 +7,7 @@
 #include <cstdio>
 #include <cstring>
 
+#include "core/I18n.h"
 #include "core/SelfTest.h"
 #include "core/Settings.h"
 #include "ui/AppleStyle.h"
@@ -52,6 +53,7 @@ int main(int argc, char** argv)
             profile = QString::fromLocal8Bit(arg.mid(10).constData());
     }
     scc::settings::init(profile);
+    scc::I18n::install();
 
     bool selftest = false;
     bool bench = false;

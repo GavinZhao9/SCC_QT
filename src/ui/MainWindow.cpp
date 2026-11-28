@@ -2,9 +2,11 @@
 
 #include "core/CheckSum.h"
 #include "core/Hex.h"
+#include "core/I18n.h"
 #include "core/PortParams.h"
 #include "core/Settings.h"
 #include "ui/AppIcon.h"
+#include "ui/MessageDialog.h"
 #include "ui/PopupDownComboBox.h"
 #include "ui/SendPane.h"
 #include "ui/Theme.h"
@@ -48,6 +50,7 @@
 #include <QVector>
 
 #include <algorithm>
+#include <functional>
 
 #ifdef Q_OS_WIN
 #  include <dwmapi.h>
@@ -188,6 +191,7 @@ MainWindow::MainWindow(QWidget* parent)
     refreshToolIcons();
     updateUiState();
     updateStatus();
+    retranslate(); // 让启动语言立刻生效（源文本仍是中文）
 }
 
 MainWindow::~MainWindow() = default;
@@ -499,6 +503,23 @@ void MainWindow::buildMenus()
     m_wrapAction->setCheckable(true);
     viewMenu->addSeparator();
 
+    // 语言（新增）
+    QMenu* langMenu = viewMenu->addMenu(QStringLiteral("语言"));
+    auto* langGroup = new QActionGroup(this);
+    langGroup->setExclusive(true);
+    m_langZhAction = langMenu->addAction(QStringLiteral("中文"));
+    m_langEnAction = langMenu->addAction(QStringLiteral("English"));
+    int langIndex = 0;
+    for (QAction* action : {m_langZhAction, m_langEnAction}) {
+        action->setCheckable(true);
+        action->setData(langIndex);
+        langGroup->addAction(action);
+        ++langIndex;
+    }
+    connect(langGroup, &QActionGroup::triggered, this, [this](QAction* action) {
+        onLanguageAction(action != nullptr ? action->data().toInt() : 0);
+    });
+
     // 主题（新增）
     m_themeGroup = new QActionGroup(this);
     m_themeGroup->setExclusive(true);
@@ -780,9 +801,9 @@ void MainWindow::buildStatusBar()
     m_numChip = mk(QStringLiteral("lockCell"));
     m_scrollChip = mk(QStringLiteral("lockCell"));
 
-    m_capsChip->setText(QStringLiteral("大写"));
-    m_numChip->setText(QStringLiteral("数字"));
-    m_scrollChip->setText(QStringLiteral("滚动"));
+    m_capsChip->setText(T("大写"));
+    m_numChip->setText(T("数字"));
+    m_scrollChip->setText(T("滚动"));
     m_capsChip->setAlignment(Qt::AlignCenter);
     m_numChip->setAlignment(Qt::AlignCenter);
     m_scrollChip->setAlignment(Qt::AlignCenter);
@@ -883,6 +904,85 @@ void MainWindow::onThemeChanged()
                                                     : m_themeAuto;
     if (target != nullptr && !target->isChecked())
         target->setChecked(true);
+}
+
+// 以中文原文为 key 重译菜单/工具栏/状态栏。
+// 首次见到某个 action 时把它的原文（中文）记下来，之后永远按原文查表，
+// 因此 zh ↔ en 来回切换不会丢。
+void MainWindow::retranslate()
+{
+    auto applyAction = [this](QAction* action) {
+        if (action == nullptr)
+            return;
+        if (!m_sourceText.contains(action)) {
+            m_sourceText.insert(action, action->text());
+            m_sourceTip.insert(action, action->toolTip());
+        }
+        const QString source = m_sourceText.value(action);
+        action->setText(T(source.toUtf8().constData()));
+
+        const QString tip = m_sourceTip.value(action);
+        if (!tip.isEmpty())
+            action->setToolTip(T(tip.toUtf8().constData()));
+    };
+
+    std::function<void(QMenu*)> walkMenu = [this, &applyAction, &walkMenu](QMenu* menu) {
+        if (menu == nullptr)
+            return;
+        for (QAction* action : menu->actions()) {
+            applyAction(action);
+            if (action->menu() != nullptr)
+                walkMenu(action->menu());
+        }
+    };
+
+    for (QAction* action : m_menuBar->actions()) {
+        applyAction(action);
+        if (action->menu() != nullptr)
+            walkMenu(action->menu());
+    }
+
+    // 工具栏 action 已含在菜单里；配置栏 tooltip 与状态栏文字单独翻译
+    struct TooltipTarget
+    {
+        QWidget* widget;
+        const char* source;
+    };
+    const TooltipTarget tips[] = {
+        {m_portBox, "串口号"},
+        {m_baudBox, "波特率"},
+        {m_parityBox, "校验位"},
+        {m_dataBox, "数据位"},
+        {m_stopBox, "停止位"},
+        {m_rtoBox, "读间隔超时 RTO(ms)"},
+        {m_flowBox, "流控（暂不可改，保留兼容）"},
+    };
+    for (const TooltipTarget& target : tips) {
+        if (target.widget != nullptr)
+            target.widget->setToolTip(T(target.source));
+    }
+
+    if (m_sendMetrics != nullptr)
+        onCursorInfo(m_lastCursorLine, m_lastCursorColumn);
+
+    updateStatus();
+    refreshComboPorts();
+
+    if (m_log != nullptr)
+        m_log->update();
+
+    // 语言菜单勾选状态
+    if (m_langZhAction != nullptr && m_langEnAction != nullptr) {
+        const bool en = I18n::instance().language() == I18n::Lang::En;
+        m_langZhAction->setChecked(!en);
+        m_langEnAction->setChecked(en);
+    }
+}
+
+void MainWindow::onLanguageAction(int index)
+{
+    setLanguage(index == 1 ? I18n::Lang::En : I18n::Lang::Zh);
+    retranslate();
 }
 
 void MainWindow::refreshToolIcons()
@@ -1271,15 +1371,15 @@ void MainWindow::updateStatus()
     const bool open = m_serial.isOpen(m_curCom);
     const bool hasPort = (m_curCom >= 0);
     QString state = QStringLiteral("idle");
-    QString text = QStringLiteral("就绪");
+    QString text = T("就绪");
     if (!hasPort && !open) {
-        text = QStringLiteral("未选择串口");
+        text = T("未选择串口");
     } else if (m_logOptions.paused) {
         state = QStringLiteral("paused");
-        text = QStringLiteral("已暂停");
+        text = T("已暂停");
     } else if (open) {
         state = QStringLiteral("open");
-        text = QStringLiteral("%1 已连接").arg(SerialManager::comName(m_curCom));
+        text = T("%1 已连接").arg(SerialManager::comName(m_curCom));
     }
 
     m_stateChip->setText(text);
@@ -1287,7 +1387,7 @@ void MainWindow::updateStatus()
     m_stateChip->style()->unpolish(m_stateChip);
     m_stateChip->style()->polish(m_stateChip);
 
-    m_countChip->setText(QStringLiteral("收 %1 B · 发 %2 B").arg(m_rxBytes).arg(m_txBytes));
+    m_countChip->setText(T("收 %1 B · 发 %2 B").arg(m_rxBytes).arg(m_txBytes));
 }
 
 void MainWindow::onUpdateLockIndicators()
@@ -1319,10 +1419,12 @@ void MainWindow::onCursorInfo(int line, int column)
 {
     if (m_sendMetrics == nullptr)
         return;
+    m_lastCursorLine = line;
+    m_lastCursorColumn = column;
     // 与原版 CSendFrameWnd::DrawLnCol 一致：[行 N，字节 M (字符位)]
     const int byteIndex = (m_asciiSend || column <= 1) ? column : ((column - 1) / 3 + 1);
     m_sendMetrics->setText(
-        QStringLiteral("[行 %1，字节 %2 (%3)]").arg(line).arg(byteIndex).arg(column));
+        T("[行 %1，字节 %2 (%3)]").arg(line).arg(byteIndex).arg(column));
 }
 
 // ---------------------------------------------------------------------------
@@ -1797,11 +1899,6 @@ void MainWindow::onChecksumTriggered(int mode)
 
 void MainWindow::onValidationFailed(const QString& error, int positionInLine)
 {
-    QMessageBox box(this);
-    box.setIcon(QMessageBox::Warning);
-    box.setWindowTitle(QStringLiteral("报文格式"));
-    box.setText(error);
-
     if (positionInLine >= 0) {
         QTextCursor cur = m_send->textCursor();
         cur.movePosition(QTextCursor::StartOfBlock);
@@ -1809,7 +1906,7 @@ void MainWindow::onValidationFailed(const QString& error, int positionInLine)
                          qMin(positionInLine, cur.block().length() - 1));
         m_send->setTextCursor(cur);
     }
-    box.exec();
+    MessageDialog::warning(this, T("报文格式"), error);
 }
 
 void MainWindow::onShowSendSettings()
@@ -2208,7 +2305,7 @@ void MainWindow::onShowAbout()
 
 void MainWindow::showInfo(const QString& title, const QString& text)
 {
-    QMessageBox::information(this, title, text);
+    MessageDialog::info(this, title, text);
 }
 
 void MainWindow::closeEvent(QCloseEvent* event)

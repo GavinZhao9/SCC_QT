@@ -1,0 +1,230 @@
+#include "core/I18n.h"
+
+#include "core/Settings.h"
+
+#include <QHash>
+
+namespace scc {
+
+namespace {
+
+struct Entry
+{
+    const char* zh;
+    const char* en;
+};
+
+// 以中文原文为 key 的对照表。缺项直接回退中文。
+const Entry kTable[] = {
+    // 菜单
+    {"文件(&F)", "&File"},
+    {"编辑(&E)", "&Edit"},
+    {"视图(&V)", "&View"},
+    {"工具(&T)", "&Tools"},
+    {"添加校验(&P)", "Chec&ksum"},
+    {"窗口(&W)", "&Window"},
+    {"帮助(&H)", "&Help"},
+
+    // 文件
+    {"打开监视报文(&O)…", "&Open Monitor Log…"},
+    {"保存监视报文(&S)…", "&Save Monitor Log…"},
+    {"定时保存、清除(&T)…", "&Auto Save / Clear…"},
+    {"打开发送报文(&F)", "Open Send &File"},
+    {"保存发送报文(&A)", "Save Send File(&A)"},
+    {"打印(&P)…", "&Print…"},
+    {"打印预览(&V)", "Print Pre&view"},
+    {"最近打开", "Recent Files"},
+    {"退出(&X)", "E&xit"},
+
+    // 编辑
+    {"撤消(&U)", "&Undo"},
+    {"剪切(&T)", "Cu&t"},
+    {"复制(&C)", "&Copy"},
+    {"粘贴(&P)", "&Paste"},
+    {"全选(&L)", "Select &All"},
+    {"查找(&F)…", "&Find…"},
+    {"查找下一个(&I)", "Find &Next"},
+
+    // 视图
+    {"暂停报文显示(&P)", "&Pause Display"},
+    {"报文过滤设置(&F)…", "&Filter Settings…"},
+    {"显示端口(&P)", "Show &Port"},
+    {"显示发送报文(&D)", "Show Sent &Data"},
+    {"显示时间(&T)", "Show &Time"},
+    {"显示收发方向(&R)", "Show Di&rection"},
+    {"清除监视窗报文(&C)", "&Clear Log"},
+    {"只读(&Y)", "Read Onl&y"},
+    {"自动换行(&W)", "&Word Wrap"},
+    {"主题跟随系统", "Theme: Follow System"},
+    {"浅色主题", "Theme: Light"},
+    {"深色主题", "Theme: Dark"},
+    {"语言", "Language"},
+    {"中文", "中文"},
+    {"English", "English"},
+
+    // 工具
+    {"打开串口(&O)", "&Open Port"},
+    {"关闭串口(&O)", "&Close Port"},
+    {"默认参数(&D)", "&Default Parameters"},
+    {"刷新串口列表(&L)", "Refresh Port &List"},
+    {"手动单行发报(&W)", "Send Current &Line"},
+    {"发送后跳到下行(&N)", "Move to Next Line"},
+    {"ASC模式接收(&R)", "ASCII Receive(&R)"},
+    {"ASC模式发送(&S)", "ASCII Send(&S)"},
+    {"ASC模式发送时", "When Sending ASCII"},
+    {"加 STX(0x02)", "Add STX (0x02)"},
+    {"加 ETX(0x03)", "Add ETX (0x03)"},
+    {"加回车", "Append CR"},
+    {"加换行", "Append LF"},
+    {"循环发送(&C)", "&Cyclic Send"},
+    {"触发模式发送(&T)", "&Trigger Send"},
+    {"循环或触发发送设置(&A)…", "Cyclic / Trigger &Settings…"},
+    {"转发设置(&Z)…", "For&warding Settings…"},
+
+    // 校验
+    {"累加和(&C)", "Additive &Sum"},
+    {"保留高位的累加和(&H)", "Additive Sum (Keep &High)"},
+    {"MODBUS规约CRC(&M)", "MODBUS CRC(&M)"},
+    {"CCITT标准16位CRC(&O)", "CCITT 16-bit CRC(&O)"},
+    {"CCITT标准8位CRC(&D)", "CCITT 8-bit CRC(&D)"},
+    {"ANSI标准16位CRC(&A)", "ANSI 16-bit CRC(&A)"},
+    {"CDT规约CRC(&T)", "CDT CRC(&T)"},
+    {"原版未实现此校验，保留菜单项占位",
+     "Not implemented in the original app; kept as a placeholder"},
+
+    // 窗口
+    {"工具栏(&T)", "&Toolbar"},
+    {"状态栏(&S)", "&Status Bar"},
+    {"发报窗(&W)", "Send &Pane"},
+    {"串口设置栏(&C)", "Port &Settings Bar"},
+    {"总在最上面(&A)", "Always on &Top"},
+    {"居中(&G)", "&Center"},
+    {"窗口位于屏幕", "Move Window To"},
+    {"上 半 部", "Upper Half"},
+    {"下 半 部", "Lower Half"},
+    {"左 半 部", "Left Half"},
+    {"右 半 部", "Right Half"},
+
+    // 帮助
+    {"使用说明", "Usage"},
+    {"关于 SCC(&A)…", "&About SCC…"},
+    {"关于 SCC", "About SCC"},
+
+    // 工具栏 / 配置栏 tooltip
+    {"保存", "Save"},
+    {"清除", "Clear"},
+    {"过滤", "Filter"},
+    {"发报窗", "Send Pane"},
+    {"保存监视报文", "Save monitor log"},
+    {"显示/隐藏发报窗 (F4)", "Show/hide send pane (F4)"},
+    {"清除监视窗报文 (Ctrl+D)", "Clear log (Ctrl+D)"},
+    {"报文过滤设置", "Filter settings"},
+    {"串口号", "Port"},
+    {"波特率", "Baud rate"},
+    {"校验位", "Parity"},
+    {"数据位", "Data bits"},
+    {"停止位", "Stop bits"},
+    {"读间隔超时 RTO(ms)", "Read timeout RTO (ms)"},
+    {"流控（暂不可改，保留兼容）", "Flow control (read-only, kept for compatibility)"},
+    {"原版预留按钮，无功能", "Reserved by the original app; no function"},
+    {"未检测到可用串口。插入设备后按 F7 刷新",
+     "No serial port detected. Plug in a device and press F7."},
+    {"检测到 %1 个串口：%2（F7 刷新）", "%1 port(s) detected: %2 (F7 to refresh)"},
+    {"未检测到可用串口，按 F7 刷新", "No serial port detected. Press F7 to refresh."},
+
+    // 状态栏
+    {"就绪", "Ready"},
+    {"已暂停", "Paused"},
+    {"未选择串口", "No port selected"},
+    {"%1 已连接", "%1 connected"},
+    {"收 %1 B · 发 %2 B", "RX %1 B · TX %2 B"},
+    {"大写", "CAPS"},
+    {"数字", "NUM"},
+    {"滚动", "SCRL"},
+    {"已刷新串口列表", "Port list refreshed"},
+    {"已打开 %1", "Opened %1"},
+    {"已保存 %1", "Saved %1"},
+    {"未找到：%1", "Not found: %1"},
+    {"已自动保存：%1", "Auto-saved: %1"},
+    {"该串口当前未被检测到", "This port is not currently detected"},
+
+    // 空状态
+    {"尚未打开串口", "No port open"},
+    {"选择串口与波特率，按 F5 打开串口开始监视",
+     "Pick a port and baud rate, then press F5 to start monitoring"},
+    {"Ctrl+D 清除 · F4 发报窗 · F6 发送设置", "Ctrl+D clear · F4 send pane · F6 settings"},
+
+    // 消息框
+    {"打开串口失败", "Cannot open port"},
+    {"未检测到可用串口。请插入设备后按 F7 刷新列表。",
+     "No serial port detected. Plug in a device and press F7."},
+    {"报文格式", "Message format"},
+    {"发送失败", "Send failed"},
+    {"无法启动循环发送", "Cannot start cyclic send"},
+    {"请先打开串口", "Open a port first"},
+    {"打开失败", "Cannot open file"},
+    {"保存失败", "Cannot save file"},
+    {"确定", "OK"},
+    {"取消", "Cancel"},
+    {"关闭", "Close"},
+    {"是", "Yes"},
+    {"否", "No"},
+};
+
+QHash<QByteArray, QByteArray>& table()
+{
+    static QHash<QByteArray, QByteArray> map = [] {
+        QHash<QByteArray, QByteArray> m;
+        const int n = int(sizeof(kTable) / sizeof(kTable[0]));
+        m.reserve(n);
+        for (int i = 0; i < n; ++i)
+            m.insert(QByteArray(kTable[i].zh), QByteArray(kTable[i].en));
+        return m;
+    }();
+    return map;
+}
+
+} // namespace
+
+I18n& I18n::instance()
+{
+    static I18n self;
+    return self;
+}
+
+void I18n::install()
+{
+    const QString value =
+        settings::getStr(QStringLiteral("Settings/Language"), QStringLiteral("zh"));
+    instance().m_lang = (value == QLatin1String("en")) ? Lang::En : Lang::Zh;
+}
+
+void I18n::setLanguage(Lang lang, bool persist)
+{
+    if (instance().m_lang == lang)
+        return;
+    instance().m_lang = lang;
+    if (persist)
+        settings::setStr(QStringLiteral("Settings/Language"),
+                         lang == Lang::En ? QStringLiteral("en") : QStringLiteral("zh"));
+    emit instance().languageChanged();
+}
+
+QString tr(const char* zhSource)
+{
+    if (zhSource == nullptr)
+        return QString();
+    if (I18n::instance().language() == I18n::Lang::En) {
+        const auto it = table().constFind(QByteArray(zhSource));
+        if (it != table().constEnd())
+            return QString::fromUtf8(it.value());
+    }
+    return QString::fromUtf8(zhSource);
+}
+
+void setLanguage(I18n::Lang lang)
+{
+    I18n::instance().setLanguage(lang, true);
+}
+
+} // namespace scc

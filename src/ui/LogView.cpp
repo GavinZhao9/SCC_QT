@@ -1,6 +1,7 @@
 #include "LogView.h"
 
 #include "core/Hex.h"
+#include "core/I18n.h"
 #include "ui/Theme.h"
 
 #include <QDateTime>
@@ -83,10 +84,10 @@ bool LogView::viewportEvent(QEvent* event)
                    text);
     };
 
-    centered(QStringLiteral("尚未打开串口"), titleFont, tm.color(theme::TextSecondary), centerY);
-    centered(QStringLiteral("选择串口与波特率，按 F5 打开串口开始监视"), hintFont,
+    centered(T("尚未打开串口"), titleFont, tm.color(theme::TextSecondary), centerY);
+    centered(T("选择串口与波特率，按 F5 打开串口开始监视"), hintFont,
              tm.color(theme::TextTertiary), centerY + lineGap);
-    centered(QStringLiteral("Ctrl+D 清除 · F4 发报窗 · F6 发送设置"), monoFont,
+    centered(T("Ctrl+D 清除 · F4 发报窗 · F6 发送设置"), monoFont,
              tm.color(theme::TextTertiary), centerY + lineGap * 2);
     return handled;
 }

@@ -385,6 +385,28 @@ QPushButton:disabled#primaryButton {
     color: @TextDisabled@;
     border-color: @BorderHairline@;
 }
+QPushButton#dialogButton {
+    background-color: @BgField@;
+    color: @TextPrimary@;
+    border: 1px solid @BorderInput@;
+    border-radius: 5px;
+    padding: 5px 18px;
+}
+QPushButton#dialogButton:hover {
+    background-color: @BgFieldHover@;
+}
+QPushButton#dialogButton:pressed {
+    background-color: @BgFieldPressed@;
+}
+QLabel#dlgTitle {
+    color: @TextPrimary@;
+    font-size: 13px;
+    font-weight: 600;
+}
+QLabel#dlgBody {
+    color: @TextSecondary@;
+    font-size: 12px;
+}
 
 /* ===== 文本区 ===== */
 #centralRoot {

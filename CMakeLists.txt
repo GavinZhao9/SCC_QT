@@ -26,6 +26,7 @@ add_library(scc_core STATIC
     src/core/SerialPortWorker.cpp
     src/core/SerialManager.cpp
     src/core/SelfTest.cpp
+    src/core/I18n.cpp
 )
 
 target_include_directories(scc_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
@@ -72,6 +73,7 @@ if(SCC_BUILD_GUI)
         src/ui/WindowChrome.cpp
         src/ui/Theme.cpp
         src/ui/ToolIcons.cpp
+        src/ui/MessageDialog.cpp
         src/ui/PopupDownComboBox.h
     )
 

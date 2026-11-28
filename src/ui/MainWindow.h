@@ -123,6 +123,15 @@ private:
     void updateUiState();
     void updateStatus();
     void refreshToolIcons();
+    void retranslate();
+    void onLanguageAction(int index);
+
+    QHash<QAction*, QString> m_sourceText;
+    QHash<QAction*, QString> m_sourceTip;
+    QAction* m_langZhAction = nullptr;
+    QAction* m_langEnAction = nullptr;
+    int m_lastCursorLine = 1;
+    int m_lastCursorColumn = 1;
     void refreshComboPorts();
     void refreshRecentMenu();
     void addToRecent(const QString& path);
