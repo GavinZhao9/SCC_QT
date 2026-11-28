@@ -44,6 +44,7 @@ protected:
 
 private slots:
     void onPortBoxChanged(int index);
+    void onRefreshPorts();
     void onToggleOpen();
     void onDefaultParams();
     void onDataBurst(int comNo, const QByteArray& data);
