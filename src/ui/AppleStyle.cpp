@@ -143,7 +143,7 @@ void AppleStyle::drawPrimitive(PrimitiveElement element, const QStyleOption* opt
                                QPainter* painter, const QWidget* widget) const
 {
     const bool enabled = option ? (option->state & State_Enabled) : true;
-    const QColor arrowColor = token(enabled ? theme::TextSecondary : theme::TextDisabled);
+    const QColor arrowColor = token(enabled ? theme::TextSecondary : theme::TextTertiary);
 
     switch (element) {
     case PE_IndicatorArrowDown:

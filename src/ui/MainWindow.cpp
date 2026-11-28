@@ -228,31 +228,28 @@ void MainWindow::buildUi()
     m_menuBar->setMinimumHeight(28);
     rootLayout->addWidget(m_menuBar);
 
-    auto* body = new QWidget(central);
-    body->setObjectName(QStringLiteral("mainBody"));
-    auto* bodyLayout = new QHBoxLayout(body);
-    bodyLayout->setContentsMargins(0, 0, 0, 0);
-    bodyLayout->setSpacing(0);
-
-    m_actionRail = new QWidget(body);
-    m_actionRail->setObjectName(QStringLiteral("actionRail"));
+    m_actionRail = new QWidget(central);
+    m_actionRail->setObjectName(QStringLiteral("actionBar"));
     m_actionRail->setAttribute(Qt::WA_StyledBackground, true);
-    m_actionRail->setFixedWidth(56);
-    auto* railLayout = new QVBoxLayout(m_actionRail);
-    railLayout->setContentsMargins(8, 10, 8, 10);
+    m_actionRail->setMinimumHeight(44);
+    m_actionRail->setMaximumHeight(44);
+    auto* railLayout = new QHBoxLayout(m_actionRail);
+    railLayout->setContentsMargins(12, 4, 12, 4);
     railLayout->setSpacing(4);
-    bodyLayout->addWidget(m_actionRail);
+    rootLayout->addWidget(m_actionRail);
 
-    auto* content = new QWidget(body);
+    m_configBar = new QWidget(central);
+    m_configBar->setObjectName(QStringLiteral("connectionBar"));
+    m_configBar->setAttribute(Qt::WA_StyledBackground, true);
+    m_configBar->setMinimumHeight(44);
+    m_configBar->setMaximumHeight(44);
+    rootLayout->addWidget(m_configBar);
+
+    auto* content = new QWidget(central);
     content->setObjectName(QStringLiteral("contentArea"));
     auto* contentLayout = new QVBoxLayout(content);
-    contentLayout->setContentsMargins(16, 16, 16, 16);
-    contentLayout->setSpacing(12);
-
-    m_configBar = new QWidget(content);
-    m_configBar->setObjectName(QStringLiteral("connectionCard"));
-    m_configBar->setAttribute(Qt::WA_StyledBackground, true);
-    contentLayout->addWidget(m_configBar);
+    contentLayout->setContentsMargins(12, 10, 12, 10);
+    contentLayout->setSpacing(8);
 
     m_log = new LogView(content);
     m_log->setObjectName(QStringLiteral("logView"));
@@ -358,10 +355,9 @@ void MainWindow::buildUi()
     splitter->setStretchFactor(1, 0);
     splitter->setChildrenCollapsible(false);
     splitter->setHandleWidth(8);
-    splitter->setSizes({600, 190});
+    splitter->setSizes({600, 170});
     contentLayout->addWidget(splitter, 1);
-    bodyLayout->addWidget(content, 1);
-    rootLayout->addWidget(body, 1);
+    rootLayout->addWidget(content, 1);
 
     setCentralWidget(central);
 
@@ -699,7 +695,7 @@ void MainWindow::buildMenus()
 
 void MainWindow::buildActionRail()
 {
-    auto* layout = static_cast<QVBoxLayout*>(m_actionRail->layout());
+    auto* layout = static_cast<QHBoxLayout*>(m_actionRail->layout());
     const QColor ink = theme::ThemeManager::instance().color(theme::TextSecondary);
     const int px = theme::ThemeManager::instance().iconPx();
 
@@ -710,22 +706,24 @@ void MainWindow::buildActionRail()
         button->setObjectName(QStringLiteral("railButton"));
         button->setDefaultAction(action);
         button->setToolButtonStyle(Qt::ToolButtonIconOnly);
-        button->setFixedSize(40, 40);
+        button->setFixedSize(36, 36);
         button->setIconSize(QSize(px, px));
         button->setCursor(Qt::PointingHandCursor);
         button->setAutoRaise(true);
         button->setAccessibleName(action->toolTip().isEmpty() ? action->text()
                                                               : action->toolTip());
         button->setAccessibleDescription(action->toolTip());
-        layout->addWidget(button, 0, Qt::AlignHCenter);
+        layout->addWidget(button, 0, Qt::AlignVCenter);
         m_railButtons.append(button);
     };
     auto addSeparator = [this, layout] {
         auto* line = new QFrame(m_actionRail);
         line->setObjectName(QStringLiteral("railSeparator"));
         line->setFrameShape(QFrame::NoFrame);
+        line->setFixedWidth(1);
+        line->setFixedHeight(20);
         line->setAttribute(Qt::WA_StyledBackground, true);
-        layout->addWidget(line);
+        layout->addWidget(line, 0, Qt::AlignVCenter);
     };
 
     m_saveAction = new QAction(toolicons::icon(toolicons::Save, ink),
@@ -782,10 +780,9 @@ void MainWindow::buildActionRail()
 
 void MainWindow::buildConfigBar()
 {
-    auto* layout = new QGridLayout(m_configBar);
-    layout->setContentsMargins(14, 12, 14, 12);
-    layout->setHorizontalSpacing(12);
-    layout->setVerticalSpacing(8);
+    auto* layout = new QHBoxLayout(m_configBar);
+    layout->setContentsMargins(12, 6, 12, 6);
+    layout->setSpacing(6);
 
     m_portBox = new PopupDownComboBox(m_configBar);
     m_baudBox = new PopupDownComboBox(m_configBar);
@@ -810,38 +807,47 @@ void MainWindow::buildConfigBar()
 
     m_baudBox->setCurrentIndex(params::baudIndex(115200));
 
-    QComboBox* boxes[] = {m_portBox, m_baudBox, m_parityBox, m_dataBox,
-                          m_stopBox, m_rtoBox,  m_flowBox};
-    for (QComboBox* box : boxes) {
-        box->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
-        box->setMinimumWidth(0);
+    const struct {
+        QComboBox* box;
+        int width;
+        const char* tip;
+    } sizing[] = {
+        {m_portBox, 92, "串口号"},
+        {m_baudBox, 88, "波特率"},
+        {m_parityBox, 88, "校验位"},
+        {m_dataBox, 62, "数据位"},
+        {m_stopBox, 62, "停止位"},
+        {m_rtoBox, 70, "读间隔超时 RTO(ms)"},
+        {m_flowBox, 84, "流控（暂不可改，保留兼容）"},
+    };
+    for (const auto& s : sizing) {
+        s.box->setFixedWidth(s.width);
+        s.box->setToolTip(T(s.tip));
     }
-    m_portBox->setToolTip(T("串口号"));
-    m_baudBox->setToolTip(T("波特率"));
-    m_parityBox->setToolTip(T("校验位"));
-    m_dataBox->setToolTip(T("数据位"));
-    m_stopBox->setToolTip(T("停止位"));
-    m_rtoBox->setToolTip(T("读间隔超时 RTO(ms)"));
-    m_flowBox->setToolTip(T("流控（暂不可改，保留兼容）"));
 
-    auto addField = [this, layout](int row, int column, const char* source, QWidget* field) {
-        auto* container = new QWidget(m_configBar);
-        auto* fieldLayout = new QVBoxLayout(container);
-        fieldLayout->setContentsMargins(0, 0, 0, 0);
-        fieldLayout->setSpacing(4);
-        auto* label = new QLabel(T(source), container);
-        label->setObjectName(QStringLiteral("fieldLabel"));
+    auto addLabel = [this, layout](const char* source) {
+        auto* label = new QLabel(T(source), m_configBar);
+        label->setObjectName(QStringLiteral("inlineFieldLabel"));
         label->setProperty("sourceText", QString::fromUtf8(source));
-        fieldLayout->addWidget(label);
-        fieldLayout->addWidget(field);
-        layout->addWidget(container, row, column);
-        return container;
+        layout->addWidget(label);
+    };
+    auto addField = [this, layout, &addLabel](const char* source, QComboBox* box) {
+        addLabel(source);
+        layout->addWidget(box);
+    };
+    auto addSeparator = [this, layout] {
+        auto* line = new QFrame(m_configBar);
+        line->setObjectName(QStringLiteral("vSep"));
+        line->setFrameShape(QFrame::NoFrame);
+        line->setFixedSize(1, 20);
+        line->setAttribute(Qt::WA_StyledBackground, true);
+        layout->addWidget(line);
     };
 
     // 刷新按钮：紧贴串口下拉框右侧，插拔设备后点一下即可重新枚举
     m_refreshPortsButton = new QToolButton(m_configBar);
     m_refreshPortsButton->setObjectName(QStringLiteral("refreshPorts"));
-    m_refreshPortsButton->setFixedSize(30, 30);
+    m_refreshPortsButton->setFixedSize(28, 28);
     m_refreshPortsButton->setIconSize(
         QSize(theme::ThemeManager::instance().iconPx(), theme::ThemeManager::instance().iconPx()));
     m_refreshPortsButton->setCursor(Qt::PointingHandCursor);
@@ -850,30 +856,25 @@ void MainWindow::buildConfigBar()
         toolicons::Refresh, theme::ThemeManager::instance().color(theme::TextSecondary)));
     connect(m_refreshPortsButton, &QToolButton::clicked, this, &MainWindow::onRefreshPorts);
 
-    auto* portRow = new QWidget(m_configBar);
-    auto* portLayout = new QHBoxLayout(portRow);
-    portLayout->setContentsMargins(0, 0, 0, 0);
-    portLayout->setSpacing(6);
-    portLayout->addWidget(m_portBox, 1);
-    portLayout->addWidget(m_refreshPortsButton);
-
     m_openButton = new QPushButton(QStringLiteral("打开串口"), m_configBar);
     m_openButton->setObjectName(QStringLiteral("openPortButton"));
     m_openButton->setCursor(Qt::PointingHandCursor);
     m_openButton->setToolTip(QStringLiteral("打开串口 (F5)"));
     connect(m_openButton, &QPushButton::clicked, m_openAction, &QAction::trigger);
 
-    addField(0, 0, "串口号", portRow);
-    addField(0, 1, "波特率", m_baudBox);
-    addField(0, 2, "校验位", m_parityBox);
-    addField(0, 3, "数据位", m_dataBox);
-    addField(1, 0, "停止位", m_stopBox);
-    addField(1, 1, "RTO (ms)", m_rtoBox);
-    addField(1, 2, "流控", m_flowBox);
-    addField(1, 3, "连接", m_openButton);
-
-    for (int column = 0; column < 4; ++column)
-        layout->setColumnStretch(column, 1);
+    addLabel("串口");
+    layout->addWidget(m_portBox);
+    layout->addWidget(m_refreshPortsButton);
+    addSeparator();
+    addField("波特率", m_baudBox);
+    addField("校验", m_parityBox);
+    addField("数据位", m_dataBox);
+    addField("停止位", m_stopBox);
+    addSeparator();
+    addField("RTO", m_rtoBox);
+    addField("流控", m_flowBox);
+    layout->addStretch(1);
+    layout->addWidget(m_openButton);
 }
 
 void MainWindow::buildStatusBar()
@@ -1174,7 +1175,7 @@ void MainWindow::refreshToolIcons()
             button->setIconSize(QSize(px, px));
     }
     if (m_refreshPortsButton != nullptr) {
-        m_refreshPortsButton->setFixedSize(px + 10, px + 10);
+        m_refreshPortsButton->setFixedSize(px + 8, px + 8);
         m_refreshPortsButton->setIconSize(QSize(px, px));
         m_refreshPortsButton->setIcon(toolicons::icon(toolicons::Refresh, ink));
     }

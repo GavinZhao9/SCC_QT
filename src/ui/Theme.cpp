@@ -296,7 +296,7 @@ QComboBox:focus, QComboBox:on {
 }
 QComboBox:disabled {
     background-color: @BgFieldDisabled@;
-    color: @TextDisabled@;
+    color: @TextSecondary@;
     border-color: @BorderHairline@;
 }
 QComboBox::drop-down {
@@ -621,10 +621,10 @@ QTableCornerButton::section {
 }
 
 /* ===== Apple 风操作栏与卡片 ===== */
-#actionRail {
+#actionBar {
     background-color: @BgChrome@;
     border: none;
-    border-right: 1px solid @BorderHairline@;
+    border-bottom: 1px solid @BorderHairline@;
 }
 QToolButton#railButton {
     background: transparent;
@@ -648,20 +648,31 @@ QToolButton#railButton:disabled {
 #railSeparator {
     background-color: @BorderHairline@;
     border: none;
-    min-height: 1px;
-    max-height: 1px;
-    margin: 8px 8px;
+    min-width: 1px;
+    max-width: 1px;
+    min-height: 20px;
+    max-height: 20px;
+    margin: 0 6px;
 }
 
-#connectionCard {
-    background-color: @BgPanel@;
-    border: 1px solid @BorderHairline@;
-    border-radius: 12px;
+#connectionBar {
+    background-color: @BgWindow@;
+    border: none;
+    border-bottom: 1px solid @BorderHairline@;
 }
-#fieldLabel {
-    color: @TextTertiary@;
+#inlineFieldLabel {
+    color: @TextSecondary@;
     font-size: 11px;
-    font-weight: 600;
+    font-weight: 500;
+}
+#connectionBar QComboBox {
+    min-height: 18px;
+    padding: 4px 22px 4px 7px;
+    border-radius: 7px;
+    font-size: 13px;
+}
+#connectionBar QComboBox::drop-down {
+    width: 20px;
 }
 QToolButton#refreshPorts {
     background: transparent;
@@ -680,8 +691,9 @@ QPushButton#openPortButton {
     color: @OnAccent@;
     border: 1px solid @AccentFill@;
     border-radius: 8px;
-    min-height: 34px;
-    padding: 6px 16px;
+    min-height: 30px;
+    padding: 4px 14px;
+    font-size: 12px;
     font-weight: 600;
 }
 QPushButton#openPortButton:hover {
