@@ -2,6 +2,7 @@
 
 #include "SerialPortWorker.h"
 
+#include <QDebug>
 #include <QThread>
 
 namespace scc {
@@ -42,8 +43,11 @@ bool SerialManager::open(int comNo, const PortConfig& cfg, QString* error)
             Qt::QueuedConnection);
 
     if (!worker->open(cfg, error)) {
-        worker->shutdown();
-        delete worker;
+        if (worker->shutdown())
+            delete worker;
+        else
+            connect(worker, &QThread::finished, worker, &QObject::deleteLater,
+                    Qt::QueuedConnection);
         emit portError(comNo, error ? *error : QStringLiteral("打开失败"));
         return false;
     }
@@ -59,11 +63,23 @@ void SerialManager::close(int comNo)
     if (it == m_workers.end())
         return;
 
+    qInfo("serial: close start");
     SerialPortWorker* worker = it.value();
     m_workers.erase(it);
-    worker->shutdown();
-    delete worker;
+    const bool stopped = worker->shutdown();
+    qInfo(stopped ? "serial: shutdown stopped" : "serial: shutdown still running");
+    if (stopped) {
+        delete worker;
+    } else {
+        // 绝不能 delete 仍在运行的 QThread：QThread 析构会无限等待，
+        // 表现为关闭串口/退出程序时界面永久卡死。这里脱离管理，
+        // 等线程真正结束后再由事件循环回收。
+        worker->setParent(nullptr);
+        connect(worker, &QThread::finished, worker, &QObject::deleteLater,
+                Qt::QueuedConnection);
+    }
 
+    qInfo("serial: close done");
     emit portClosed(comNo);
 }
 

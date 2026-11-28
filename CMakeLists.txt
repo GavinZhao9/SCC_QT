@@ -91,4 +91,24 @@ if(SCC_BUILD_GUI)
         WIN32_EXECUTABLE TRUE
         RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/bin
     )
+
+    # -----------------------------------------------------------------------
+    # GUI 主题热切换冒烟测试（不打开真实串口）
+    # -----------------------------------------------------------------------
+    add_executable(scc_uitest
+        selftest/ui_main.cpp
+        src/ui/LogView.cpp
+        src/ui/Theme.cpp
+        src/ui/UiAssets.cpp
+        src/ui/WindowChrome.cpp
+    )
+
+    target_link_libraries(scc_uitest PRIVATE scc_core Qt6::Gui Qt6::Widgets)
+    if(WIN32)
+        target_link_libraries(scc_uitest PRIVATE dwmapi)
+    endif()
+
+    set_target_properties(scc_uitest PROPERTIES
+        RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/bin
+    )
 endif()

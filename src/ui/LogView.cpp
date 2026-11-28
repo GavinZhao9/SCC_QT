@@ -5,6 +5,7 @@
 #include "ui/Theme.h"
 
 #include <QDateTime>
+#include <QDebug>
 #include <QFont>
 #include <QPainter>
 #include <QPalette>
@@ -117,6 +118,7 @@ void LogView::refreshPlaceholderTheme()
 
 void LogView::refreshThemeFormats()
 {
+    qInfo("log: refresh start");
     rebuildFormats();
     refreshPlaceholderTheme();
 
@@ -127,8 +129,17 @@ void LogView::refreshThemeFormats()
     QTextCharFormat byTag[6] = {m_fmtTime, m_fmtPort, m_fmtArrow,
                                 m_fmtRecv, m_fmtSend, m_fmtNotice};
 
-    QTextCursor editor(doc);
-    editor.beginEditBlock();
+    // 第一遍只收集范围，绝不在遍历 QTextBlock 期间修改文档：
+    // setCharFormat() 会拆分/合并文本片段，使 QTextBlock::iterator 失效，
+    // 开串口后切换主题时会在 Qt6Gui 的 operator++ 里访问越界并闪退。
+    struct Range
+    {
+        int position;
+        int length;
+        int tag;
+    };
+    QList<Range> ranges;
+
     for (QTextBlock block = doc->begin(); block.isValid(); block = block.next()) {
         for (auto it = block.begin(); !it.atEnd(); ++it) {
             const QTextFragment fragment = it.fragment();
@@ -140,15 +151,20 @@ void LogView::refreshThemeFormats()
             const int index = tag.toInt();
             if (index < 0 || index > TagNotice)
                 continue;
-
-            QTextCursor cursor(doc);
-            cursor.setPosition(fragment.position());
-            cursor.setPosition(fragment.position() + fragment.length(),
-                               QTextCursor::KeepAnchor);
-            cursor.setCharFormat(byTag[index]);
+            ranges.append({fragment.position(), fragment.length(), index});
         }
     }
+
+    QTextCursor editor(doc);
+    editor.beginEditBlock();
+    for (const Range& range : ranges) {
+        QTextCursor cursor(doc);
+        cursor.setPosition(range.position);
+        cursor.setPosition(range.position + range.length, QTextCursor::KeepAnchor);
+        cursor.setCharFormat(byTag[range.tag]);
+    }
     editor.endEditBlock();
+    qInfo("log: refresh done");
 }
 
 void LogView::setOptions(const LogOptions& opt)

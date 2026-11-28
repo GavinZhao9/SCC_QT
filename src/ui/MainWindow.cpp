@@ -16,6 +16,7 @@
 #include <QAction>
 #include <QActionGroup>
 #include <QApplication>
+#include <QDebug>
 #include <QCloseEvent>
 #include <QComboBox>
 #include <QDateTime>
@@ -203,8 +204,8 @@ void MainWindow::buildUi()
     setObjectName(QStringLiteral("mainWindow"));
     setWindowTitle(QString::fromUtf8(kAppTitle));
     setWindowIcon(appicon::icon());
-    resize(1180, 760);
-    setMinimumSize(900, 560);
+    resize(1240, 800);
+    setMinimumSize(980, 620);
 
     auto* central = new QWidget(this);
     central->setObjectName(QStringLiteral("centralRoot"));
@@ -214,38 +215,38 @@ void MainWindow::buildUi()
 
     m_titleBar = new TitleBar(central);
     m_titleBar->setTitle(QString::fromUtf8(kAppTitle));
-    m_titleBar->setAppIcon(appicon::pixmap(16));
+    m_titleBar->setAppIcon(appicon::pixmap(18));
     rootLayout->addWidget(m_titleBar);
 
     m_menuBar = new QMenuBar(central);
-    m_menuBar->setMinimumHeight(26);
+    m_menuBar->setMinimumHeight(32);
     rootLayout->addWidget(m_menuBar);
 
     // 工具栏①（图标行）由 buildToolBarRow() 创建并插入到这里
     m_toolBar = new QToolBar(central);
     m_toolBar->setObjectName(QStringLiteral("mainToolBar"));
-    m_toolBar->setMinimumHeight(26);
-    m_toolBar->setIconSize(QSize(16, 16));
+    m_toolBar->setMinimumHeight(36);
+    m_toolBar->setIconSize(QSize(18, 18));
     m_toolBar->setMovable(false);
     m_toolBar->setFloatable(false);
-    m_toolBar->setToolButtonStyle(Qt::ToolButtonIconOnly);
+    m_toolBar->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
     rootLayout->addWidget(m_toolBar);
 
     // 图标行与参数行之间留 3px 间隙 + 1px 深色线：
     // 只靠 1px 低对比边框读不出分隔，两行会并成一条带子
-    rootLayout->addSpacing(3);
+    rootLayout->addSpacing(4);
     auto* rowSep = new QFrame(central);
     rowSep->setObjectName(QStringLiteral("rowSep"));
     rowSep->setFrameShape(QFrame::NoFrame);
     rowSep->setFixedHeight(1);
     rowSep->setAttribute(Qt::WA_StyledBackground, true);
     rootLayout->addWidget(rowSep);
-    rootLayout->addSpacing(3);
+    rootLayout->addSpacing(4);
 
     m_configBar = new QWidget(central);
     m_configBar->setObjectName(QStringLiteral("configBar"));
     m_configBar->setAttribute(Qt::WA_StyledBackground, true);
-    m_configBar->setMinimumHeight(26);
+    m_configBar->setMinimumHeight(34);
     rootLayout->addWidget(m_configBar);
 
     m_log = new LogView(central);
@@ -263,7 +264,7 @@ void MainWindow::buildUi()
     m_sendHeader = new QWidget(m_sendWrap);
     m_sendHeader->setObjectName(QStringLiteral("paneCaption"));
     m_sendHeader->setAttribute(Qt::WA_StyledBackground, true);
-    m_sendHeader->setMinimumHeight(24);
+    m_sendHeader->setMinimumHeight(28);
     auto* headerLayout = new QHBoxLayout(m_sendHeader);
     headerLayout->setContentsMargins(8, 0, 12, 0); // 右缘与状态栏内容对齐
     headerLayout->setSpacing(4);
@@ -280,28 +281,29 @@ void MainWindow::buildUi()
 
     m_paneCollapse = new QToolButton(m_sendHeader);
     m_paneCollapse->setObjectName(QStringLiteral("paneButton"));
-    m_paneCollapse->setText(QStringLiteral("▾"));
+    m_paneCollapse->setIconSize(QSize(16, 16));
     m_paneCollapse->setToolTip(QStringLiteral("折叠/展开发报窗"));
     m_paneCollapse->setCursor(Qt::PointingHandCursor);
     connect(m_paneCollapse, &QToolButton::clicked, this, [this] {
+        const QColor paneInk = theme::ThemeManager::instance().color(theme::TextTertiary);
         if (m_send->isVisible()) {
             m_paneHeight = qMax(60, m_send->height());
             m_send->setVisible(false);
-            m_paneCollapse->setText(QStringLiteral("▸"));
+            m_paneCollapse->setIcon(toolicons::icon(toolicons::Expand, paneInk));
         } else {
             m_send->setVisible(true);
-            m_paneCollapse->setText(QStringLiteral("▾"));
+            m_paneCollapse->setIcon(toolicons::icon(toolicons::Collapse, paneInk));
         }
     });
     headerLayout->addWidget(m_paneCollapse);
 
-    auto* paneClose = new QToolButton(m_sendHeader);
-    paneClose->setObjectName(QStringLiteral("paneButton"));
-    paneClose->setText(QStringLiteral("✕"));
-    paneClose->setToolTip(QStringLiteral("隐藏发报窗（F4）"));
-    paneClose->setCursor(Qt::PointingHandCursor);
-    connect(paneClose, &QToolButton::clicked, this, [this] { onToggleSendPane(false); });
-    headerLayout->addWidget(paneClose);
+    m_paneClose = new QToolButton(m_sendHeader);
+    m_paneClose->setObjectName(QStringLiteral("paneButton"));
+    m_paneClose->setIconSize(QSize(16, 16));
+    m_paneClose->setToolTip(QStringLiteral("隐藏发报窗（F4）"));
+    m_paneClose->setCursor(Qt::PointingHandCursor);
+    connect(m_paneClose, &QToolButton::clicked, this, [this] { onToggleSendPane(false); });
+    headerLayout->addWidget(m_paneClose);
 
     sendLayout->addWidget(m_sendHeader);
     sendLayout->addWidget(m_send, 1);
@@ -314,7 +316,7 @@ void MainWindow::buildUi()
     splitter->setStretchFactor(1, 0);
     splitter->setChildrenCollapsible(false);
     splitter->setHandleWidth(4);
-    splitter->setSizes({560, 150});
+    splitter->setSizes({580, 160});
     rootLayout->addWidget(splitter, 1);
 
     setCentralWidget(central);
@@ -666,53 +668,64 @@ void MainWindow::buildToolBarRow()
 
     m_saveAction = addIconAction(toolicons::Save, QStringLiteral("保存"),
                                  QStringLiteral("保存监视报文"));
+    m_saveAction->setIconText(QStringLiteral("保存"));
     connect(m_saveAction, &QAction::triggered, this, &MainWindow::onSaveLog);
 
     // 发报窗显隐：单独补进图标行（此前误用三元表达式导致漏加）
     m_toolBar->addAction(m_paneAction);
     m_paneAction->setIcon(toolicons::icon(toolicons::Pane, ink));
+    m_paneAction->setIconText(QStringLiteral("发报窗"));
     m_paneAction->setToolTip(QStringLiteral("显示/隐藏发报窗 (F4)"));
 
     m_toolBar->addSeparator();
 
     m_openAction->setIcon(toolicons::icon(toolicons::Play, ink));
+    m_openAction->setIconText(QStringLiteral("打开"));
     m_toolBar->addAction(m_openAction);
 
     m_pauseAction->setIcon(toolicons::icon(toolicons::Pause, ink));
+    m_pauseAction->setIconText(QStringLiteral("暂停"));
     m_toolBar->addAction(m_pauseAction);
 
     m_clearAction = addIconAction(toolicons::Clear, QStringLiteral("清除"),
                                   QStringLiteral("清除监视窗报文 (Ctrl+D)"));
+    m_clearAction->setIconText(QStringLiteral("清除"));
     connect(m_clearAction, &QAction::triggered, this, &MainWindow::onClearLog);
 
     m_filterAction = addIconAction(toolicons::Filter, QStringLiteral("过滤"),
                                    QStringLiteral("报文过滤设置"));
+    m_filterAction->setIconText(QStringLiteral("过滤"));
     connect(m_filterAction, &QAction::triggered, this, &MainWindow::onShowFilterSettings);
 
     m_toolBar->addSeparator();
 
     m_sendLineAction->setIcon(toolicons::icon(toolicons::SendLine, ink));
+    m_sendLineAction->setIconText(QStringLiteral("发送"));
     m_toolBar->addAction(m_sendLineAction);
 
     m_cycleAction->setIcon(toolicons::icon(toolicons::Loop, ink));
+    m_cycleAction->setIconText(QStringLiteral("循环"));
     m_toolBar->addAction(m_cycleAction);
 
     m_triggerAction->setIcon(toolicons::icon(toolicons::Trigger, ink));
+    m_triggerAction->setIconText(QStringLiteral("触发"));
     m_toolBar->addAction(m_triggerAction);
 
     m_toolBar->addSeparator();
 
     m_asciiRecvAction->setIcon(toolicons::icon(toolicons::AscRecv, ink));
+    m_asciiRecvAction->setIconText(QStringLiteral("收ASC"));
     m_toolBar->addAction(m_asciiRecvAction);
 
     m_asciiSendAction->setIcon(toolicons::icon(toolicons::AscSend, ink));
+    m_asciiSendAction->setIconText(QStringLiteral("发ASC"));
     m_toolBar->addAction(m_asciiSendAction);
 }
 
 void MainWindow::buildConfigBar()
 {
     auto* layout = new QHBoxLayout(m_configBar);
-    layout->setContentsMargins(8, 2, 8, 2);
+    layout->setContentsMargins(10, 4, 10, 4);
     layout->setSpacing(0);
 
     m_portBox = new PopupDownComboBox(m_configBar);
@@ -743,13 +756,13 @@ void MainWindow::buildConfigBar()
         int width;
         const char* tip;
     } sizing[] = {
-        {m_portBox, 88, "串口号"},
-        {m_baudBox, 90, "波特率"},
-        {m_parityBox, 92, "校验位"},
-        {m_dataBox, 56, "数据位"},
-        {m_stopBox, 58, "停止位"},
-        {m_rtoBox, 62, "读间隔超时 RTO(ms)"},
-        {m_flowBox, 90, "流控（暂不可改，保留兼容）"},
+        {m_portBox, 92, "串口号"},
+        {m_baudBox, 96, "波特率"},
+        {m_parityBox, 96, "校验位"},
+        {m_dataBox, 64, "数据位"},
+        {m_stopBox, 66, "停止位"},
+        {m_rtoBox, 68, "读间隔超时 RTO(ms)"},
+        {m_flowBox, 96, "流控（暂不可改，保留兼容）"},
     };
     for (const auto& s : sizing) {
         s.box->setFixedWidth(s.width);
@@ -759,13 +772,13 @@ void MainWindow::buildConfigBar()
     // 按语义分四组：串口 | 帧格式 | 时序 | 流控
     // 组内 4px、组间 1px 分隔 + 左右各 6px，避免 7 个框读成一条控件带
     auto addGroupGap = [this, layout]() {
-        layout->addSpacing(6);
+        layout->addSpacing(8);
         auto* line = new QFrame(m_configBar);
         line->setObjectName(QStringLiteral("vSep"));
         line->setFrameShape(QFrame::NoFrame);
         line->setFixedWidth(1);
         layout->addWidget(line);
-        layout->addSpacing(6);
+        layout->addSpacing(8);
     };
     auto addField = [layout](QComboBox* box) {
         layout->addSpacing(4);
@@ -775,8 +788,8 @@ void MainWindow::buildConfigBar()
     // 刷新按钮：紧贴串口下拉框右侧，插拔设备后点一下即可重新枚举
     m_refreshPortsButton = new QToolButton(m_configBar);
     m_refreshPortsButton->setObjectName(QStringLiteral("refreshPorts"));
-    m_refreshPortsButton->setFixedSize(22, 22);
-    m_refreshPortsButton->setIconSize(QSize(16, 16));
+    m_refreshPortsButton->setFixedSize(24, 24);
+    m_refreshPortsButton->setIconSize(QSize(18, 18));
     m_refreshPortsButton->setCursor(Qt::PointingHandCursor);
     m_refreshPortsButton->setToolTip(T("刷新串口列表 (F7)"));
     m_refreshPortsButton->setIcon(toolicons::icon(
@@ -795,15 +808,6 @@ void MainWindow::buildConfigBar()
     addField(m_rtoBox);
     addGroupGap();
     addField(m_flowBox);
-
-    // 原版参数行末尾的 16x16 占位按钮（历史遗留，无功能，不加描边）
-    auto* placeholder = new QToolButton(m_configBar);
-    placeholder->setObjectName(QStringLiteral("advancePlaceholder"));
-    placeholder->setFixedSize(16, 16);
-    placeholder->setEnabled(false);
-    placeholder->setToolTip(QStringLiteral("原版预留按钮，无功能"));
-    layout->addSpacing(8);
-    layout->addWidget(placeholder);
 
     layout->addStretch(1);
 }
@@ -882,6 +886,12 @@ void MainWindow::connectSignals()
     connect(m_etxAction, &QAction::toggled, this, &MainWindow::onToggleAddEtx);
     connect(m_enterAction, &QAction::toggled, this, &MainWindow::onToggleAddEnter);
     connect(m_echoAction, &QAction::toggled, this, &MainWindow::onToggleAddEcho);
+    for (QAction* action : {m_paneAction, m_pauseAction, m_cycleAction, m_triggerAction,
+                            m_asciiRecvAction, m_asciiSendAction}) {
+        if (action == nullptr)
+            continue;
+        connect(action, &QAction::toggled, this, [this] { refreshToolIcons(); });
+    }
 
     if (m_themeGroup != nullptr) {
         connect(m_themeGroup, &QActionGroup::triggered, this, [this](QAction* action) {
@@ -908,11 +918,14 @@ void MainWindow::onThemeAction(int mode)
 
 void MainWindow::onThemeChanged()
 {
+    qInfo("main: theme changed start");
     refreshToolIcons();
+    qInfo("main: theme icons done");
     if (m_log != nullptr) {
         m_log->setFont(theme::ThemeManager::instance().monoFont());
         m_log->refreshThemeFormats();
     }
+    qInfo("main: theme log formats done");
     if (m_send != nullptr) {
         m_send->setFont(theme::ThemeManager::instance().monoFont());
         m_send->refreshPlaceholderTheme();
@@ -920,7 +933,9 @@ void MainWindow::onThemeChanged()
     if (m_portBox != nullptr && !m_serial.isOpen(m_curCom))
         refreshComboPorts();
     updateUiState();
+    qInfo("main: theme ui state done");
     applyRoundedCorners();
+    qInfo("main: theme changed done");
 
     const theme::Mode mode = theme::ThemeManager::instance().mode();
     QAction* target = (mode == theme::Mode::Light)   ? m_themeLight
@@ -941,6 +956,7 @@ void MainWindow::retranslate()
         if (!m_sourceText.contains(action)) {
             m_sourceText.insert(action, action->text());
             m_sourceTip.insert(action, action->toolTip());
+            m_sourceIconText.insert(action, action->iconText());
         }
         const QString source = m_sourceText.value(action);
         action->setText(T(source.toUtf8().constData()));
@@ -948,6 +964,12 @@ void MainWindow::retranslate()
         const QString tip = m_sourceTip.value(action);
         if (!tip.isEmpty())
             action->setToolTip(T(tip.toUtf8().constData()));
+
+        if (action != m_openAction) {
+            const QString iconSource = m_sourceIconText.value(action);
+            if (!iconSource.isEmpty())
+                action->setIconText(T(iconSource.toUtf8().constData()));
+        }
     };
 
     std::function<void(QMenu*)> walkMenu = [this, &applyAction, &walkMenu](QMenu* menu) {
@@ -965,6 +987,10 @@ void MainWindow::retranslate()
         if (action->menu() != nullptr)
             walkMenu(action->menu());
     }
+    for (QAction* action : {m_saveAction, m_clearAction, m_filterAction})
+        applyAction(action);
+    if (m_openAction != nullptr)
+        m_openAction->setIconText(m_serial.isOpen(m_curCom) ? T("关闭") : T("打开"));
 
     // 工具栏 action 已含在菜单里；配置栏 tooltip 与状态栏文字单独翻译
     struct TooltipTarget
@@ -1042,48 +1068,51 @@ void MainWindow::onLanguageAction(int index)
 
 void MainWindow::refreshToolIcons()
 {
-    const QColor ink = theme::ThemeManager::instance().color(theme::TextSecondary);
-    const int px = theme::ThemeManager::instance().iconPx();
+    const theme::ThemeManager& tm = theme::ThemeManager::instance();
+    const QColor ink = tm.color(theme::TextSecondary);
+    const QColor onAccent = tm.color(theme::OnAccent);
+    const QColor paneInk = tm.color(theme::TextTertiary);
+    const int px = tm.iconPx();
 
-    // 图标尺寸显式落到每个按钮上，避免依赖布局推导（行高 - padding）把图标挤小；
-    // 行高给最小高度而不是固定高度，图标变大时行跟着长，永远不会被裁掉
+    auto actionIcon = [&](QAction* action, toolicons::Id id) {
+        if (action == nullptr)
+            return;
+        const QColor color = (action->isCheckable() && action->isChecked()) ? onAccent : ink;
+        action->setIcon(toolicons::icon(id, color));
+    };
+
+    // 文字随图标右侧显示，按钮尺寸交给 QSS 的 padding/min-height，
+    // 不再固定每个按钮的宽高，避免裁掉文字标签。
     if (m_toolBar != nullptr) {
-        m_toolBar->setMinimumHeight(qMax(26, px + 8));
+        m_toolBar->setMinimumHeight(qMax(36, px + 20));
         m_toolBar->setIconSize(QSize(px, px));
-        const int buttonSide = px + 6;
-        for (QToolButton* button : m_toolBar->findChildren<QToolButton*>()) {
-            button->setIconSize(QSize(px, px));
-            button->setFixedSize(buttonSide, buttonSide);
-        }
     }
     if (m_refreshPortsButton != nullptr) {
         m_refreshPortsButton->setFixedSize(px + 6, px + 6);
         m_refreshPortsButton->setIconSize(QSize(px, px));
-    }
-    if (m_saveAction != nullptr)
-        m_saveAction->setIcon(toolicons::icon(toolicons::Save, ink));
-    if (m_paneAction != nullptr)
-        m_paneAction->setIcon(toolicons::icon(toolicons::Pane, ink));
-    if (m_openAction != nullptr)
-        m_openAction->setIcon(toolicons::icon(toolicons::Play, ink));
-    if (m_pauseAction != nullptr)
-        m_pauseAction->setIcon(toolicons::icon(toolicons::Pause, ink));
-    if (m_clearAction != nullptr)
-        m_clearAction->setIcon(toolicons::icon(toolicons::Clear, ink));
-    if (m_filterAction != nullptr)
-        m_filterAction->setIcon(toolicons::icon(toolicons::Filter, ink));
-    if (m_sendLineAction != nullptr)
-        m_sendLineAction->setIcon(toolicons::icon(toolicons::SendLine, ink));
-    if (m_cycleAction != nullptr)
-        m_cycleAction->setIcon(toolicons::icon(toolicons::Loop, ink));
-    if (m_triggerAction != nullptr)
-        m_triggerAction->setIcon(toolicons::icon(toolicons::Trigger, ink));
-    if (m_asciiRecvAction != nullptr)
-        m_asciiRecvAction->setIcon(toolicons::icon(toolicons::AscRecv, ink));
-    if (m_asciiSendAction != nullptr)
-        m_asciiSendAction->setIcon(toolicons::icon(toolicons::AscSend, ink));
-    if (m_refreshPortsButton != nullptr)
         m_refreshPortsButton->setIcon(toolicons::icon(toolicons::Refresh, ink));
+    }
+
+    actionIcon(m_saveAction, toolicons::Save);
+    actionIcon(m_paneAction, toolicons::Pane);
+    actionIcon(m_openAction, toolicons::Play);
+    actionIcon(m_pauseAction, toolicons::Pause);
+    actionIcon(m_clearAction, toolicons::Clear);
+    actionIcon(m_filterAction, toolicons::Filter);
+    actionIcon(m_sendLineAction, toolicons::SendLine);
+    actionIcon(m_cycleAction, toolicons::Loop);
+    actionIcon(m_triggerAction, toolicons::Trigger);
+    actionIcon(m_asciiRecvAction, toolicons::AscRecv);
+    actionIcon(m_asciiSendAction, toolicons::AscSend);
+
+    if (m_paneCollapse != nullptr) {
+        const bool collapsed = (m_send == nullptr) || !m_send->isVisible();
+        m_paneCollapse->setIcon(
+            toolicons::icon(collapsed ? toolicons::Expand : toolicons::Collapse, paneInk));
+    }
+    if (m_paneClose != nullptr)
+        m_paneClose->setIcon(toolicons::icon(toolicons::ClosePane, paneInk));
+
     m_log->refreshPlaceholderTheme();
     if (m_send != nullptr)
         m_send->refreshPlaceholderTheme();
@@ -1373,6 +1402,7 @@ void MainWindow::refreshComboPorts()
         m_portBox->setEnabled(false);
         m_portBox->setToolTip(QStringLiteral("未检测到可用串口。插入设备后按 F7 刷新"));
         loadPortConfig(m_curCom);
+        updateUiState();
         return;
     }
 
@@ -1400,6 +1430,9 @@ void MainWindow::refreshComboPorts()
                               : QStringLiteral("检测到 %1 个串口：%2（F7 刷新）")
                                     .arg(ordered.size())
                                     .arg(names.join(QStringLiteral("、"))));
+    // 刷新后必须重算“打开”按钮与参数框的启用状态：设备可能在程序启动后
+    // 才插入，若只更新下拉、不刷新状态，按钮会一直停留在禁用态。
+    updateUiState();
 }
 
 void MainWindow::onRefreshPorts()
@@ -1421,6 +1454,7 @@ void MainWindow::updateUiState()
 
     m_openAction->setText(open ? QStringLiteral("关闭串口(&O)")
                                : QStringLiteral("打开串口(&O)"));
+    m_openAction->setIconText(open ? T("关闭") : T("打开"));
     m_openAction->setIcon(toolicons::icon(
         toolicons::Play, theme::ThemeManager::instance().color(theme::TextSecondary)));
     m_openAction->setEnabled(open || hasPort);
@@ -1456,10 +1490,13 @@ void MainWindow::updateStatus()
         text = T("%1 已连接").arg(SerialManager::comName(m_curCom));
     }
 
+    const QString previousState = m_stateChip->property("state").toString();
     m_stateChip->setText(text);
-    m_stateChip->setProperty("state", state);
-    m_stateChip->style()->unpolish(m_stateChip);
-    m_stateChip->style()->polish(m_stateChip);
+    if (previousState != state) {
+        m_stateChip->setProperty("state", state);
+        m_stateChip->style()->unpolish(m_stateChip);
+        m_stateChip->style()->polish(m_stateChip);
+    }
 
     // 数字用等宽体、中文用界面字体：避免中英混排在同一段里字宽跳动
     const QString mono = QStringLiteral("font-family:'Cascadia Mono','Consolas'");
@@ -2388,12 +2425,15 @@ void MainWindow::showInfo(const QString& title, const QString& text)
 
 void MainWindow::closeEvent(QCloseEvent* event)
 {
+    qInfo("main: closeEvent start");
     m_cycleTimer->stop();
     m_triggerTimer->stop();
     m_autoSaveTimer->stop();
     m_lockTimer->stop();
     saveSettings();
+    qInfo("main: closeEvent settings saved");
     m_serial.closeAll();
+    qInfo("main: closeEvent ports closed");
     event->accept();
 }
 

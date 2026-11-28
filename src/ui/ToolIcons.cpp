@@ -159,6 +159,24 @@ QPixmap render(Id id, int size, const QColor& color, bool enabled)
         p.drawPath(head);
         break;
     }
+    case Collapse: {
+        // 向下折角：展开态发报窗的折叠按钮
+        p.drawLine(QPointF(3.5, 5.5), QPointF(8.0, 10.5));
+        p.drawLine(QPointF(8.0, 10.5), QPointF(12.5, 5.5));
+        break;
+    }
+    case Expand: {
+        // 向右折角：折叠态发报窗的展开按钮
+        p.drawLine(QPointF(5.5, 3.5), QPointF(10.5, 8.0));
+        p.drawLine(QPointF(10.5, 8.0), QPointF(5.5, 12.5));
+        break;
+    }
+    case ClosePane: {
+        // 叉号：发报窗关闭按钮
+        p.drawLine(QPointF(4.0, 4.0), QPointF(12.0, 12.0));
+        p.drawLine(QPointF(12.0, 4.0), QPointF(4.0, 12.0));
+        break;
+    }
     case AscRecv:
     case AscSend: {
         // 字母 A 用矢量描边（不用字体），保证与其它图标的笔画粗细一致；

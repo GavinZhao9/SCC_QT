@@ -108,9 +108,14 @@
 
 ```powershell
 .\build\bin\scc_selftest.exe        # 控制台输出
+.\build\bin\scc_uitest.exe          # GUI 主题热切换冒烟测试（不打开串口）
 .\build\bin\SCC.exe --selftest      # 结果写到 %TEMP%\scc_selftest.log
+.\build\bin\SCC.exe --ui-smoke      # 打开当前串口、发一帧、切主题/语言后退出
 .\build\bin\SCC.exe --bench         # 吞吐压测
 ```
+
+`build.ps1` 会自动运行核心自测与 GUI 主题冒烟测试；`--ui-smoke`
+会短暂占用当前选中的真实串口，仅用于手工稳定性验证，不建议在串口被其他程序占用时运行。
 
 当前实测（本机，Release x64）：
 

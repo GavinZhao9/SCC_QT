@@ -1,12 +1,14 @@
 #include "SerialPortWorker.h"
 
+#include <QDebug>
 #include <QThread>
 
 namespace scc {
 
 namespace {
 constexpr int kReadChunk = 4096;      // 单次最多读 4 KB，与原版 MAX_SCC_RECV_LEN 一致
-constexpr DWORD kStopWaitMs = 3000;   // 等待线程退出的上限
+constexpr DWORD kStopWaitMs = 1500;       // 正常退出等待上限
+constexpr DWORD kForceStopWaitMs = 500;   // 关闭端口句柄后的兜底等待
 } // namespace
 
 SerialPortWorker::SerialPortWorker(int comNo, QObject* parent)
@@ -158,6 +160,7 @@ bool SerialPortWorker::open(const PortConfig& cfg, QString* error)
 
 void SerialPortWorker::run()
 {
+    qInfo("worker: run start");
     DWORD eventMask = 0;
     DWORD commErrors = 0;
     COMSTAT stat{};
@@ -218,6 +221,7 @@ void SerialPortWorker::run()
             emit received(m_comNo, QByteArray(m_buffer.constData(), int(got)));
         }
     }
+    qInfo("worker: run exit");
 }
 
 qint64 SerialPortWorker::readChunk(char* dst, DWORD maxLen)
@@ -294,19 +298,43 @@ qint64 SerialPortWorker::writeData(const QByteArray& data, QString* error)
     return total;
 }
 
-void SerialPortWorker::shutdown()
+bool SerialPortWorker::shutdown()
 {
+    if (m_hPort == nullptr && m_hStop == nullptr && m_hRxEvent == nullptr
+        && m_hTxEvent == nullptr) {
+        return !isRunning();
+    }
+
+    qInfo("worker: shutdown enter");
     m_stopping.store(true);
 
     if (m_hStop != nullptr)
         ::SetEvent(m_hStop);
+    qInfo("worker: stop event set");
     if (m_hPort != nullptr)
         ::CancelIoEx(m_hPort, nullptr);
+    qInfo("worker: cancel io done");
 
-    if (isRunning())
-        wait(kStopWaitMs);
+    bool stopped = wait(kStopWaitMs);
+    qInfo(stopped ? "worker: wait1 ok" : "worker: wait1 timeout");
+    if (!stopped) {
+        // 驱动没有响应 SetEvent/CancelIoEx 时，关闭端口句柄强制让
+        // WaitCommEvent/ReadFile 失败，再给线程一个很短的退出窗口。
+        if (m_hPort != nullptr) {
+            ::CloseHandle(m_hPort);
+            m_hPort = nullptr;
+        }
+        if (m_hStop != nullptr)
+            ::SetEvent(m_hStop);
+        qInfo("worker: port handle closed");
+        stopped = wait(kForceStopWaitMs);
+        qInfo(stopped ? "worker: wait2 ok" : "worker: wait2 timeout");
+    }
 
-    closeHandles();
+    if (stopped)
+        closeHandles();
+    qInfo("worker: shutdown return");
+    return stopped;
 }
 
 void SerialPortWorker::closeHandles()

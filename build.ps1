@@ -99,4 +99,21 @@ if (Test-Path $selftest) {
     }
 }
 
+$uitest = Join-Path $buildDir 'bin\scc_uitest.exe'
+if (Test-Path $uitest) {
+    Write-Host "[+] running UI smoke test ..." -ForegroundColor Cyan
+    $oldQtPlatform = $env:QT_QPA_PLATFORM
+    $env:QT_QPA_PLATFORM = 'offscreen'
+    & $uitest
+    $uiCode = $LASTEXITCODE
+    if ($oldQtPlatform) {
+        $env:QT_QPA_PLATFORM = $oldQtPlatform
+    } else {
+        $env:QT_QPA_PLATFORM = $null
+    }
+    if ($uiCode -ne 0) {
+        throw "UI smoke test failed (exit code $uiCode)"
+    }
+}
+
 Write-Host "[done] binaries in $buildDir\bin" -ForegroundColor Green

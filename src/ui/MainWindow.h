@@ -101,6 +101,7 @@ private slots:
     void onMaximizeRestore();
     void onThemeAction(int mode);
     void onThemeChanged();
+    void onLanguageAction(int index);
     void onEditUndo();
     void onEditCut();
     void onEditCopy();
@@ -124,10 +125,10 @@ private:
     void updateStatus();
     void refreshToolIcons();
     void retranslate();
-    void onLanguageAction(int index);
 
     QHash<QAction*, QString> m_sourceText;
     QHash<QAction*, QString> m_sourceTip;
+    QHash<QAction*, QString> m_sourceIconText;
     QAction* m_langZhAction = nullptr;
     QAction* m_langEnAction = nullptr;
     int m_lastCursorLine = 1;
@@ -157,6 +158,7 @@ private:
     QLabel* m_sendMetrics = nullptr;
     QWidget* m_sendWrap = nullptr;
     QToolButton* m_paneCollapse = nullptr;
+    QToolButton* m_paneClose = nullptr;
 
     QComboBox* m_portBox = nullptr;
     QComboBox* m_baudBox = nullptr;

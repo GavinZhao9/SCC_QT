@@ -1,8 +1,11 @@
 #include <QApplication>
 #include <QByteArray>
+#include <QDebug>
 #include <QFont>
+#include <QMutex>
 #include <QStandardPaths>
 #include <QString>
+#include <QTimer>
 
 #include <cstdio>
 #include <cstring>
@@ -13,12 +16,25 @@
 #include "ui/AppleStyle.h"
 #include "ui/AppIcon.h"
 #include "ui/MainWindow.h"
+#include "ui/SendPane.h"
 #include "ui/Theme.h"
 
 #include <QFile>
 #include <QDir>
 
 namespace {
+
+void smokeLogHandler(QtMsgType, const QMessageLogContext&, const QString& message)
+{
+    static QMutex mutex;
+    QMutexLocker locker(&mutex);
+    QFile file(QDir::tempPath() + QStringLiteral("/scc_ui_smoke.log"));
+    if (file.open(QIODevice::WriteOnly | QIODevice::Append | QIODevice::Text)) {
+        file.write(message.toUtf8());
+        file.write("\n");
+        file.flush();
+    }
+}
 
 // WIN32 子系统的程序没有 stdout。--selftest/--bench 时统一把结果写到
 // %TEMP%\scc_selftest.log，便于自动化验证取回输出。
@@ -57,12 +73,15 @@ int main(int argc, char** argv)
 
     bool selftest = false;
     bool bench = false;
+    bool uiSmoke = false;
     for (int i = 1; i < argc; ++i) {
         const QByteArray arg(argv[i]);
         if (arg == "--selftest")
             selftest = true;
         else if (arg == "--bench")
             bench = true;
+        else if (arg == "--ui-smoke")
+            uiSmoke = true;
     }
     if (selftest || bench) {
         const QString logPath = openOutputLog();
@@ -81,8 +100,65 @@ int main(int argc, char** argv)
     scc::theme::ThemeManager::install(&app);
     app.setWindowIcon(scc::appicon::icon());
 
+    if (uiSmoke) {
+        QFile::remove(QDir::tempPath() + QStringLiteral("/scc_ui_smoke.log"));
+        qInstallMessageHandler(smokeLogHandler);
+    }
+
     scc::MainWindow window;
     window.show();
+
+    if (uiSmoke) {
+        // 手动稳定性测试：打开当前选中的串口、灌入带 tag 的日志、
+        // 连续切换主题后退出。退出时会走 closeAll()，同时覆盖关串口路径。
+        const bool wasEnglish = scc::I18n::instance().language() == scc::I18n::Lang::En;
+        const int restoreLanguage = wasEnglish ? 1 : 0;
+        QTimer::singleShot(400, &window, [&window] {
+            qInfo("smoke: open port");
+            if (!scc::SerialManager::presentPorts().isEmpty())
+                QMetaObject::invokeMethod(&window, "onToggleOpen");
+            qInfo("smoke: after open port");
+            if (auto* log = window.findChild<scc::LogView*>(QStringLiteral("logView"))) {
+                log->appendNotice(QStringLiteral("=== UI smoke ==="));
+                log->appendData(2, QByteArray::fromHex("010300000001840A"), true);
+            }
+            qInfo("smoke: after log seed");
+        });
+        QTimer::singleShot(600, &window, [&window] {
+            if (scc::SerialManager::presentPorts().isEmpty())
+                return;
+            qInfo("smoke: send frame");
+            if (auto* send = window.findChild<scc::SendPane*>(QStringLiteral("sendPane"))) {
+                send->setPlainText(QStringLiteral("01 03 00 00 00 01 84 0A"));
+                QMetaObject::invokeMethod(&window, "onSendCurrentLine");
+            }
+        });
+        QTimer::singleShot(1000, [] {
+            qInfo("smoke: set light");
+            scc::theme::ThemeManager::instance().setMode(scc::theme::Mode::Light, false);
+        });
+        QTimer::singleShot(1500, [] {
+            qInfo("smoke: set dark");
+            scc::theme::ThemeManager::instance().setMode(scc::theme::Mode::Dark, false);
+        });
+        QTimer::singleShot(1800, &window, [&window] {
+            qInfo("smoke: language en");
+            QMetaObject::invokeMethod(&window, "onLanguageAction", Q_ARG(int, 1));
+        });
+        QTimer::singleShot(2200, &window, [&window, restoreLanguage] {
+            qInfo("smoke: language restore");
+            QMetaObject::invokeMethod(&window, "onLanguageAction",
+                                      Q_ARG(int, restoreLanguage));
+        });
+        QTimer::singleShot(2600, [] {
+            qInfo("smoke: set light again");
+            scc::theme::ThemeManager::instance().setMode(scc::theme::Mode::Light, false);
+        });
+        QTimer::singleShot(3200, &app, [] {
+            qInfo("smoke: quit");
+            QCoreApplication::quit();
+        });
+    }
 
     return QApplication::exec();
 }

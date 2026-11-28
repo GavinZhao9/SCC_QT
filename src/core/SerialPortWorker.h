@@ -35,7 +35,9 @@ public:
     ~SerialPortWorker() override;
 
     bool open(const PortConfig& cfg, QString* error);
-    void shutdown();
+    // 返回 true 表示读线程已退出，可以安全 delete；
+    // 返回 false 时线程仍在运行，调用方绝不能 delete（QThread 析构会无限 wait）。
+    bool shutdown();
     bool isOpen() const { return m_hPort != nullptr; }
 
     int comNo() const { return m_comNo; }

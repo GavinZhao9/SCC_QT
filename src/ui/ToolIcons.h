@@ -23,6 +23,9 @@ enum Id {
     AscRecv,
     AscSend,
     Refresh,
+    Collapse,
+    Expand,
+    ClosePane,
     AdvancePlaceholder
 };
 
