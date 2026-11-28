@@ -35,6 +35,8 @@ const TokenDef kTokens[] = {
     {"BorderHairline", BorderHairline},
     {"BorderStrong", BorderStrong},
     {"BorderInput", BorderInput},
+    {"BorderBand", BorderBand},
+    {"BorderBandSoft", BorderBandSoft},
     {"TextPrimary", TextPrimary},
     {"TextSecondary", TextSecondary},
     {"TextTertiary", TextTertiary},
@@ -74,20 +76,21 @@ QToolTip {
     background-color: @BgMenu@;
     color: @TextPrimary@;
     border: 1px solid @BgMenuBorder@;
-    border-radius: 5px;
+    border-radius: 6px;
     padding: 4px 8px;
     font-size: 11px;
 }
 
 /* ===== 自绘标题栏（32px） ===== */
+/* 四条 chrome 同底色，构成"一块工具板"；边界靠明度而非内皮线 */
 #titleBar {
     background-color: @BgChrome@;
-    border-bottom: 1px solid @BorderHairline@;
+    border: none;
 }
 #titleText {
     color: @TextPrimary@;
     font-size: 12px;
-    font-weight: 400;
+    font-weight: 600;
 }
 QToolButton#windowButton {
     background: transparent;
@@ -117,18 +120,19 @@ QToolButton#closeButton:pressed {
 /* ===== 菜单（26px） ===== */
 QMenuBar {
     background-color: @BgChrome@;
-    border-bottom: 1px solid @BorderHairline@;
+    border-bottom: 1px solid @BorderBandSoft@;
     padding: 0;
 }
 QMenuBar::item {
     background: transparent;
-    color: @TextPrimary@;
+    color: @TextSecondary@;
     padding: 4px 10px;
     border-radius: 4px;
     font-size: 12px;
 }
 QMenuBar::item:selected {
     background: @OverlayHover@;
+    color: @TextPrimary@;
 }
 QMenuBar::item:pressed {
     background: @AccentFill@;
@@ -137,7 +141,7 @@ QMenuBar::item:pressed {
 QMenu {
     background-color: @BgMenu@;
     border: 1px solid @BgMenuBorder@;
-    border-radius: 8px;
+    border-radius: 6px;
     padding: 4px;
 }
 QMenu::item {
@@ -169,7 +173,6 @@ QMenu::indicator {
 #mainToolBar {
     background-color: @BgChrome@;
     border: none;
-    border-bottom: 1px solid @BorderHairline@;
     padding: 0 4px;
     spacing: 0;
 }
@@ -197,22 +200,31 @@ QMenu::indicator {
 #mainToolBar::separator {
     background: @BorderStrong@;
     width: 1px;
-    height: 16px;
-    margin: 0 4px;
+    height: 12px;
+    margin: 0 6px;
 }
 
 /* ===== 工具栏②（串口参数行，26px，原版无标签） ===== */
 #configBar {
     background-color: @BgChrome@;
-    border-bottom: 1px solid @BorderHairline@;
+    border-bottom: 1px solid @BorderBand@;
+}
+#configBar QFrame#vSep {
+    background: @BorderStrong@;
+    min-width: 1px;
+    max-width: 1px;
+    margin: 5px 4px;
 }
 #configBar QComboBox {
     background-color: @BgField@;
     border: 1px solid @BorderInput@;
     border-radius: 4px;
-    padding: 1px 15px 1px 5px;
+    padding: 1px 14px 1px 5px;
     min-height: 16px;
     font-size: 12px;
+}
+#configBar QComboBox::drop-down {
+    width: 14px;
 }
 #configBar QComboBox:hover {
     background-color: @BgFieldHover@;
@@ -227,8 +239,8 @@ QMenu::indicator {
 }
 QToolButton#advancePlaceholder {
     background: transparent;
-    border: 1px solid @BorderInput@;
-    border-radius: 4px;
+    border: none;
+    border-radius: 0;
     padding: 0;
 }
 QToolButton#advancePlaceholder:disabled {
@@ -239,7 +251,7 @@ QToolButton#advancePlaceholder:disabled {
 QComboBox {
     background-color: @BgField@;
     border: 1px solid @BorderInput@;
-    border-radius: 5px;
+    border-radius: 4px;
     padding: 3px 22px 3px 8px;
     min-height: 18px;
     color: @TextPrimary@;
@@ -290,7 +302,7 @@ QComboBox QAbstractItemView::item {
 QLineEdit, QSpinBox, QDoubleSpinBox {
     background-color: @BgField@;
     border: 1px solid @BorderInput@;
-    border-radius: 5px;
+    border-radius: 4px;
     padding: 3px 8px;
     min-height: 18px;
     color: @TextPrimary@;
@@ -336,7 +348,7 @@ QSpinBox::down-arrow {
 QPushButton {
     background-color: @OverlayHover@;
     border: 1px solid transparent;
-    border-radius: 5px;
+    border-radius: 4px;
     padding: 4px 14px;
     min-height: 18px;
     color: @TextPrimary@;
@@ -388,11 +400,12 @@ QPlainTextEdit#sendPane {
 /* ===== 发报窗标题条（24px） ===== */
 #paneCaption {
     background-color: @BgChrome@;
-    border-bottom: 1px solid @BorderHairline@;
+    border: none;
 }
 QLabel#paneTitle {
     color: @TextSecondary@;
     font-size: 12px;
+    font-weight: 600;
 }
 QLabel#paneMetrics {
     color: @TextTertiary@;
@@ -404,10 +417,10 @@ QToolButton#paneButton {
     border: none;
     border-radius: 3px;
     padding: 0;
-    width: 16px;
-    height: 16px;
+    width: 18px;
+    height: 18px;
     color: @TextTertiary@;
-    font-size: 11px;
+    font-size: 13px;
 }
 QToolButton#paneButton:hover {
     background: @OverlayHover@;
@@ -417,9 +430,10 @@ QToolButton#paneButton:hover {
 /* ===== 状态栏（22px） ===== */
 QStatusBar {
     background-color: @BgChrome@;
-    border-top: 1px solid @BorderHairline@;
+    border-top: 1px solid @BorderBand@;
     min-height: 22px;
     max-height: 22px;
+    padding-right: 12px;
 }
 QStatusBar::item {
     border: none;
@@ -427,6 +441,7 @@ QStatusBar::item {
 QLabel#statusText {
     color: @TextSecondary@;
     font-size: 11px;
+    font-weight: 600;
     padding-left: 8px;
 }
 QLabel#statusText[state="open"] {
@@ -447,19 +462,21 @@ QLabel#countCell {
 QLabel#lockCell {
     color: @TextTertiary@;
     font-size: 11px;
-    min-width: 40px;
-    max-width: 40px;
+    min-width: 32px;
+    max-width: 32px;
+    margin: 0 4px;
     padding: 0;
 }
 QLabel#lockCell[on="true"] {
     color: @TextPrimary@;
+    font-weight: 600;
 }
 
 /* ===== 分隔条 ===== */
 QSplitter::handle:vertical {
     background-color: @BgWindow@;
     height: 4px;
-    border-top: 1px solid @BorderHairline@;
+    border: none;
 }
 QSplitter::handle:vertical:hover {
     background-color: @BorderStrong@;
@@ -506,7 +523,7 @@ QScrollBar::add-page, QScrollBar::sub-page {
 /* ===== 对话框 ===== */
 QGroupBox {
     border: 1px solid @BorderHairline@;
-    border-radius: 8px;
+    border-radius: 6px;
     margin-top: 14px;
     padding: 12px 10px 10px 10px;
 }
@@ -581,23 +598,25 @@ void ThemeManager::buildTokens()
 
     // ---- Light ----
     QColor* l = m_tokens[0];
-    l[BgWindow] = QColor(0xf4, 0xf4, 0xf6);
-    l[BgChrome] = QColor(0xfa, 0xfa, 0xfc);
+    l[BgWindow] = QColor(0xe6, 0xe8, 0xec);
+    l[BgChrome] = QColor(0xee, 0xf0, 0xf3);
     l[BgPanel] = QColor(0xff, 0xff, 0xff);
     l[BgLog] = QColor(0xff, 0xff, 0xff);
     l[BgField] = QColor(0xff, 0xff, 0xff);
     l[BgFieldHover] = QColor(0xf0, 0xf0, 0xf3);
     l[BgFieldPressed] = QColor(0xe6, 0xe6, 0xea);
-    l[BgFieldDisabled] = QColor(0xef, 0xef, 0xf1);
+    l[BgFieldDisabled] = QColor(0xf2, 0xf3, 0xf5);
     l[BgMenu] = QColor(0xff, 0xff, 0xff);
     l[BgMenuBorder] = QColor(0xc6, 0xc6, 0xcc);
-    l[BorderHairline] = QColor(0xdc, 0xdc, 0xe1);
-    l[BorderStrong] = QColor(0xc6, 0xc6, 0xcc);
-    l[BorderInput] = QColor(0x8e, 0x8e, 0x93);
-    l[TextPrimary] = QColor(0x1c, 0x1c, 0x1e);
-    l[TextSecondary] = QColor(0x5a, 0x5a, 0x5f);
-    l[TextTertiary] = QColor(0x6e, 0x6e, 0x73);
-    l[TextDisabled] = QColor(0xa0, 0xa0, 0xa6);
+    l[BorderHairline] = QColor(0xdf, 0xe1, 0xe6);
+    l[BorderStrong] = QColor(0xc2, 0xc5, 0xcd);
+    l[BorderInput] = QColor(0xbf, 0xc1, 0xc9);
+    l[BorderBand] = QColor(0xd6, 0xd9, 0xe0);
+    l[BorderBandSoft] = QColor(0xe8, 0xea, 0xf0);
+    l[TextPrimary] = QColor(0x17, 0x17, 0x1a);
+    l[TextSecondary] = QColor(0x4c, 0x4c, 0x55);
+    l[TextTertiary] = QColor(0x75, 0x75, 0x7e);
+    l[TextDisabled] = QColor(0xa8, 0xa8, 0xb0);
     l[Accent] = QColor(0x00, 0x71, 0xe3);
     l[AccentFill] = QColor(0x00, 0x71, 0xe3);
     l[AccentFillHover] = QColor(0x00, 0x68, 0xd0);
@@ -616,23 +635,25 @@ void ThemeManager::buildTokens()
 
     // ---- Dark ----
     QColor* d = m_tokens[1];
-    d[BgWindow] = QColor(0x16, 0x16, 0x18);
-    d[BgChrome] = QColor(0x1c, 0x1c, 0x1e);
-    d[BgPanel] = QColor(0x1b, 0x1b, 0x1e);
-    d[BgLog] = QColor(0x13, 0x13, 0x15);
-    d[BgField] = QColor(0x2a, 0x2a, 0x2d);
-    d[BgFieldHover] = QColor(0x33, 0x33, 0x36);
-    d[BgFieldPressed] = QColor(0x3a, 0x3a, 0x3d);
-    d[BgFieldDisabled] = QColor(0x21, 0x21, 0x24);
-    d[BgMenu] = QColor(0x24, 0x24, 0x28);
-    d[BgMenuBorder] = QColor(0x3a, 0x3a, 0x3d);
-    d[BorderHairline] = QColor(0x2e, 0x2e, 0x31);
-    d[BorderStrong] = QColor(0x3a, 0x3a, 0x3d);
-    d[BorderInput] = QColor(0x76, 0x76, 0x7c);
-    d[TextPrimary] = QColor(0xf5, 0xf5, 0xf7);
-    d[TextSecondary] = QColor(0xa1, 0xa1, 0xa6);
-    d[TextTertiary] = QColor(0x98, 0x98, 0x9d);
-    d[TextDisabled] = QColor(0x5a, 0x5a, 0x5f);
+    d[BgWindow] = QColor(0x0a, 0x0a, 0x0c);
+    d[BgChrome] = QColor(0x23, 0x23, 0x27);
+    d[BgPanel] = QColor(0x16, 0x16, 0x1a);
+    d[BgLog] = QColor(0x12, 0x12, 0x14);
+    d[BgField] = QColor(0x2b, 0x2b, 0x31);
+    d[BgFieldHover] = QColor(0x33, 0x33, 0x3a);
+    d[BgFieldPressed] = QColor(0x3a, 0x3a, 0x41);
+    d[BgFieldDisabled] = QColor(0x24, 0x24, 0x29);
+    d[BgMenu] = QColor(0x26, 0x26, 0x2b);
+    d[BgMenuBorder] = QColor(0x3d, 0x3d, 0x44);
+    d[BorderHairline] = QColor(0x2b, 0x2b, 0x30);
+    d[BorderStrong] = QColor(0x3d, 0x3d, 0x44);
+    d[BorderInput] = QColor(0x44, 0x44, 0x4d);
+    d[BorderBand] = QColor(0x23, 0x23, 0x27);
+    d[BorderBandSoft] = QColor(0x26, 0x26, 0x2b);
+    d[TextPrimary] = QColor(0xf2, 0xf2, 0xf5);
+    d[TextSecondary] = QColor(0xa8, 0xa8, 0xb0);
+    d[TextTertiary] = QColor(0x82, 0x82, 0x8a);
+    d[TextDisabled] = QColor(0x5c, 0x5c, 0x63);
     d[Accent] = QColor(0x0a, 0x84, 0xff);
     d[AccentFill] = QColor(0x0a, 0x6c, 0xd6);
     d[AccentFillHover] = QColor(0x0d, 0x74, 0xe0);
@@ -661,7 +682,13 @@ Variant ThemeManager::variant() const
     default:
         break;
     }
-    const Qt::ColorScheme scheme = QGuiApplication::styleHints()->colorScheme();
+    // Auto：读系统。风格提示在极早期可能尚未就绪，做空保护。
+    if (QGuiApplication::instance() == nullptr)
+        return Variant::Dark;
+    const QStyleHints* hints = QGuiApplication::styleHints();
+    if (hints == nullptr)
+        return Variant::Dark;
+    const Qt::ColorScheme scheme = hints->colorScheme();
     if (scheme == Qt::ColorScheme::Light)
         return Variant::Light;
     // Unknown（平台不支持）时沿用深色，保持与历史观感一致
@@ -780,19 +807,39 @@ void ThemeManager::apply()
 
     const bool dark = (variant() == Variant::Dark);
 
+    // 0) 字体：暗色背景上关闭亚像素抗锯齿，避免 ClearType 彩边把字糊出色晕
+    const QFont::StyleStrategy strategy =
+        dark ? QFont::NoSubpixelAntialias : QFont::PreferDefault;
+
+    QFont uiFont(QStringLiteral("Microsoft YaHei UI"), 9);
+    uiFont.setStyleStrategy(strategy);
+
+    QFont monoFont;
+    monoFont.setFamilies({QStringLiteral("Cascadia Mono"), QStringLiteral("Consolas")});
+    monoFont.setPointSizeF(10.0);
+    monoFont.setStyleHint(QFont::Monospace);
+    monoFont.setFixedPitch(true);
+    monoFont.setStyleStrategy(strategy);
+
+    m_uiFont = uiFont;
+    m_monoFont = monoFont;
+    m_app->setFont(uiFont);
+
     // 1) 让 Qt 自身（原生滚动条、原生弹窗）跟随
     QStyleHints* hints = QGuiApplication::styleHints();
-    switch (m_mode) {
-    case Mode::Dark:
-        hints->setColorScheme(Qt::ColorScheme::Dark);
-        break;
-    case Mode::Light:
-        hints->setColorScheme(Qt::ColorScheme::Light);
-        break;
-    case Mode::Auto:
-    default:
-        hints->setColorScheme(Qt::ColorScheme::Unknown);
-        break;
+    if (hints != nullptr) {
+        switch (m_mode) {
+        case Mode::Dark:
+            hints->setColorScheme(Qt::ColorScheme::Dark);
+            break;
+        case Mode::Light:
+            hints->setColorScheme(Qt::ColorScheme::Light);
+            break;
+        case Mode::Auto:
+        default:
+            hints->setColorScheme(Qt::ColorScheme::Unknown);
+            break;
+        }
     }
 
     // 2) 生成主题相关的箭头图片（文件名带主题后缀）

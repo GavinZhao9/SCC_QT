@@ -34,6 +34,8 @@ enum ColorId {
     BorderHairline,
     BorderStrong,
     BorderInput,
+    BorderBand,
+    BorderBandSoft,
     TextPrimary,
     TextSecondary,
     TextTertiary,

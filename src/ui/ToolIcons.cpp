@@ -22,18 +22,18 @@ QPixmap render(Id id, int size, const QColor& color, bool enabled)
     p.scale(s / 16.0, s / 16.0);
 
     const QColor ink = enabled ? color : QColor(color.red(), color.green(), color.blue(), 90);
-    QPen pen(ink, 1.3, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin);
+    QPen pen(ink, 1.5, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin);
     p.setPen(pen);
     p.setBrush(Qt::NoBrush);
 
     switch (id) {
     case Save: {
-        // 软盘：外框 + 顶部滑片 + 底部标签
-        p.drawRoundedRect(QRectF(2.5, 2.5, 11, 11), 1.5, 1.5);
+        // 光学框收到 12x12：实心滑片让它墨量最重，需缩小外框平衡
+        p.drawRoundedRect(QRectF(3.0, 3.0, 10.0, 10.0), 1.5, 1.5);
         p.setBrush(ink);
-        p.drawRect(QRectF(5.0, 2.5, 6.0, 3.5));
+        p.drawRect(QRectF(5.6, 3.0, 4.8, 3.0));
         p.setBrush(Qt::NoBrush);
-        p.drawRect(QRectF(4.5, 9.0, 7.0, 4.5));
+        p.drawRect(QRectF(5.0, 8.6, 6.0, 4.4));
         break;
     }
     case Pane: {
@@ -55,8 +55,8 @@ QPixmap render(Id id, int size, const QColor& color, bool enabled)
     case Pause: {
         p.setBrush(ink);
         p.setPen(Qt::NoPen);
-        p.drawRoundedRect(QRectF(4.5, 3.0, 2.6, 10.0), 1.0, 1.0);
-        p.drawRoundedRect(QRectF(8.9, 3.0, 2.6, 10.0), 1.0, 1.0);
+        p.drawRoundedRect(QRectF(4.5, 2.0, 2.6, 12.0), 1.0, 1.0);
+        p.drawRoundedRect(QRectF(8.9, 2.0, 2.6, 12.0), 1.0, 1.0);
         break;
     }
     case Clear: {
@@ -65,7 +65,7 @@ QPixmap render(Id id, int size, const QColor& color, bool enabled)
         p.setBrush(ink);
         for (int row = 0; row < 3; ++row) {
             for (int col = 0; col < 3; ++col)
-                p.drawEllipse(QPointF(4.0 + col * 4.0, 4.0 + row * 4.0), 0.95, 0.95);
+                p.drawEllipse(QPointF(4.0 + col * 4.0, 4.0 + row * 4.0), 1.15, 1.15);
         }
         break;
     }
@@ -97,15 +97,14 @@ QPixmap render(Id id, int size, const QColor& color, bool enabled)
         break;
     }
     case Trigger: {
-        // 触发框 + 闪电
-        p.drawRoundedRect(QRectF(2.0, 2.5, 12.0, 11.0), 1.3, 1.3);
+        // 只留闪电（去掉外框，避免与 SendLine 的方框重复且墨量过重）
         QPainterPath bolt;
-        bolt.moveTo(8.8, 4.4);
-        bolt.lineTo(6.2, 8.6);
-        bolt.lineTo(8.0, 8.6);
-        bolt.lineTo(7.2, 11.8);
-        bolt.lineTo(9.9, 7.4);
-        bolt.lineTo(8.1, 7.4);
+        bolt.moveTo(9.4, 2.6);
+        bolt.lineTo(5.4, 8.8);
+        bolt.lineTo(7.9, 8.8);
+        bolt.lineTo(6.7, 13.4);
+        bolt.lineTo(10.8, 7.2);
+        bolt.lineTo(8.3, 7.2);
         bolt.closeSubpath();
         p.setPen(Qt::NoPen);
         p.setBrush(ink);
@@ -115,11 +114,11 @@ QPixmap render(Id id, int size, const QColor& color, bool enabled)
     case AscRecv:
     case AscSend: {
         QFont f = p.font();
-        f.setPixelSize(9);
+        f.setPixelSize(8);
         f.setBold(true);
         p.setFont(f);
         p.setPen(ink);
-        p.drawText(QRectF(1.0, 6.5, 7.0, 8.0), Qt::AlignCenter, QStringLiteral("A"));
+        p.drawText(QRectF(1.0, 6.5, 7.5, 8.5), Qt::AlignCenter, QStringLiteral("A"));
         const bool up = (id == AscRecv);
         p.setPen(pen);
         const qreal x = 11.6;

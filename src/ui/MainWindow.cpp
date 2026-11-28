@@ -51,6 +51,8 @@
 #  include <windowsx.h>
 #endif
 
+#include <QFile>
+#include <QDir>
 namespace scc {
 
 namespace {
@@ -246,9 +248,13 @@ void MainWindow::buildUi()
     headerLayout->setContentsMargins(8, 0, 4, 0);
     headerLayout->setSpacing(4);
 
-    m_sendMetrics = new QLabel(m_sendHeader);
+    auto* paneTitle = new QLabel(QStringLiteral("发报窗"), m_sendHeader);
+    paneTitle->setObjectName(QStringLiteral("paneTitle"));
+    headerLayout->addWidget(paneTitle);
+    headerLayout->addSpacing(10);
+
+    m_sendMetrics = new QLabel(QStringLiteral("[行 1，字节 1 (1)]"), m_sendHeader);
     m_sendMetrics->setObjectName(QStringLiteral("paneMetrics"));
-    m_sendMetrics->setText(QStringLiteral("发报窗    [行 1，字节 1 (1)]"));
     headerLayout->addWidget(m_sendMetrics);
     headerLayout->addStretch(1);
 
@@ -589,7 +595,8 @@ void MainWindow::buildMenus()
 
 void MainWindow::buildToolBarRow()
 {
-    const QColor ink = theme::ThemeManager::instance().color(theme::TextPrimary);
+    // 图标墨色降一档：15.6:1 的纯白会让图标行比内容更响
+    const QColor ink = theme::ThemeManager::instance().color(theme::TextSecondary);
 
     auto addIconAction = [this, &ink](toolicons::Id id, const QString& text,
                                      const QString& tip) {
@@ -603,10 +610,8 @@ void MainWindow::buildToolBarRow()
                                  QStringLiteral("保存监视报文"));
     connect(m_saveAction, &QAction::triggered, this, &MainWindow::onSaveLog);
 
-    m_paneAction = m_paneAction != nullptr
-                       ? m_paneAction
-                       : addIconAction(toolicons::Pane, QStringLiteral("发报窗"),
-                                       QStringLiteral("显示/隐藏发报窗 (F4)"));
+    // 发报窗显隐：单独补进图标行（此前误用三元表达式导致漏加）
+    m_toolBar->addAction(m_paneAction);
     m_paneAction->setIcon(toolicons::icon(toolicons::Pane, ink));
     m_paneAction->setToolTip(QStringLiteral("显示/隐藏发报窗 (F4)"));
 
@@ -649,8 +654,8 @@ void MainWindow::buildToolBarRow()
 void MainWindow::buildConfigBar()
 {
     auto* layout = new QHBoxLayout(m_configBar);
-    layout->setContentsMargins(4, 2, 4, 2);
-    layout->setSpacing(2);
+    layout->setContentsMargins(8, 2, 8, 2);
+    layout->setSpacing(0);
 
     m_portBox = new QComboBox(m_configBar);
     m_baudBox = new QComboBox(m_configBar);
@@ -690,16 +695,42 @@ void MainWindow::buildConfigBar()
     for (const auto& s : sizing) {
         s.box->setFixedWidth(s.width);
         s.box->setToolTip(QString::fromUtf8(s.tip));
-        layout->addWidget(s.box);
     }
 
-    // 原版参数行末尾的 16x16 占位按钮（历史遗留，无功能）
+    // 按语义分四组：串口 | 帧格式 | 时序 | 流控
+    // 组内 4px、组间 1px 分隔 + 左右各 6px，避免 7 个框读成一条控件带
+    auto addGroupGap = [this, layout]() {
+        layout->addSpacing(6);
+        auto* line = new QFrame(m_configBar);
+        line->setObjectName(QStringLiteral("vSep"));
+        line->setFrameShape(QFrame::NoFrame);
+        line->setFixedWidth(1);
+        layout->addWidget(line);
+        layout->addSpacing(6);
+    };
+    auto addField = [layout](QComboBox* box) {
+        layout->addSpacing(4);
+        layout->addWidget(box);
+    };
+
+    addField(m_portBox);
+    addField(m_baudBox);
+    addGroupGap();
+    addField(m_parityBox);
+    addField(m_dataBox);
+    addField(m_stopBox);
+    addGroupGap();
+    addField(m_rtoBox);
+    addGroupGap();
+    addField(m_flowBox);
+
+    // 原版参数行末尾的 16x16 占位按钮（历史遗留，无功能，不加描边）
     auto* placeholder = new QToolButton(m_configBar);
     placeholder->setObjectName(QStringLiteral("advancePlaceholder"));
     placeholder->setFixedSize(16, 16);
     placeholder->setEnabled(false);
     placeholder->setToolTip(QStringLiteral("原版预留按钮，无功能"));
-    layout->addSpacing(2);
+    layout->addSpacing(8);
     layout->addWidget(placeholder);
 
     layout->addStretch(1);
@@ -806,7 +837,15 @@ void MainWindow::onThemeAction(int mode)
 void MainWindow::onThemeChanged()
 {
     refreshToolIcons();
-    m_log->refreshThemeFormats();
+    if (m_log != nullptr) {
+        m_log->setFont(theme::ThemeManager::instance().monoFont());
+        m_log->refreshThemeFormats();
+    }
+    if (m_send != nullptr) {
+        m_send->setFont(theme::ThemeManager::instance().monoFont());
+        m_send->refreshPlaceholderTheme();
+    }
+    updateUiState();
     applyRoundedCorners();
 
     const theme::Mode mode = theme::ThemeManager::instance().mode();
@@ -819,7 +858,7 @@ void MainWindow::onThemeChanged()
 
 void MainWindow::refreshToolIcons()
 {
-    const QColor ink = theme::ThemeManager::instance().color(theme::TextPrimary);
+    const QColor ink = theme::ThemeManager::instance().color(theme::TextSecondary);
     if (m_saveAction != nullptr)
         m_saveAction->setIcon(toolicons::icon(toolicons::Save, ink));
     if (m_paneAction != nullptr)
@@ -1204,10 +1243,8 @@ void MainWindow::onCursorInfo(int line, int column)
         return;
     // 与原版 CSendFrameWnd::DrawLnCol 一致：[行 N，字节 M (字符位)]
     const int byteIndex = (m_asciiSend || column <= 1) ? column : ((column - 1) / 3 + 1);
-    m_sendMetrics->setText(QStringLiteral("发报窗    [行 %1，字节 %2 (%3)]")
-                               .arg(line)
-                               .arg(byteIndex)
-                               .arg(column));
+    m_sendMetrics->setText(
+        QStringLiteral("[行 %1，字节 %2 (%3)]").arg(line).arg(byteIndex).arg(column));
 }
 
 // ---------------------------------------------------------------------------

@@ -43,6 +43,9 @@ public:
     void refreshThemeFormats();
     void refreshPlaceholderTheme();
 
+protected:
+    bool viewportEvent(QEvent* event) override;
+
 private:
     enum Tag : int { TagTime = 0, TagPort, TagArrow, TagRecv, TagSend, TagNotice };
 

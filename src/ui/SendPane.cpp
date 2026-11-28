@@ -46,11 +46,9 @@ void SendPane::emitCursorInfo()
 
 void SendPane::refreshPlaceholderTheme()
 {
-    // 占位符颜色跟随主题；正文颜色由全局 QSS 控制，这里不再覆盖 palette 的其它项
-    QPalette pal = palette();
-    pal.setColor(QPalette::PlaceholderText,
-                 theme::ThemeManager::instance().color(theme::TextTertiary));
-    setPalette(pal);
+    // 占位符颜色统一由 ThemeManager::palette() 提供；这里保持空实现，
+    // 避免控件级 setPalette 在构造期触发重绘（曾导致启动崩溃）。
+    update();
 }
 
 QString SendPane::currentLineText() const

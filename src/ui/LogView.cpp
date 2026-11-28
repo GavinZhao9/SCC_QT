@@ -5,6 +5,7 @@
 
 #include <QDateTime>
 #include <QFont>
+#include <QPainter>
 #include <QPalette>
 #include <QScrollBar>
 #include <QTextBlock>
@@ -42,12 +43,52 @@ LogView::LogView(QWidget* parent)
     QFont mono = theme::ThemeManager::instance().monoFont();
     setFont(mono);
 
-    setPlaceholderText(
-        QStringLiteral("尚未打开串口\n\n选择串口与波特率后，按 F5 打开串口开始监视\n"
-                       "Ctrl+D 清除　Pause 暂停"));
-
     rebuildFormats();
     refreshPlaceholderTheme();
+}
+
+// 空状态：日志区占全窗一半以上面积，留白必须有锚点。
+// 在 viewportEvent 里于基类绘制完成后再画，避免在 paintEvent 中重复创建 painter
+// 触发 Qt 的嵌套绘制崩溃。只在文档为空时执行，不进数据热路径。
+bool LogView::viewportEvent(QEvent* event)
+{
+    const bool handled = QPlainTextEdit::viewportEvent(event);
+    if (event->type() != QEvent::Paint)
+        return handled;
+    if (document() == nullptr || !document()->isEmpty())
+        return handled;
+
+    QPainter p(viewport());
+    p.setRenderHint(QPainter::TextAntialiasing, true);
+
+    const theme::ThemeManager& tm = theme::ThemeManager::instance();
+    const QRect vp = viewport()->rect();
+
+    QFont titleFont = tm.uiFont();
+    titleFont.setPointSizeF(10.5);
+    titleFont.setWeight(QFont::DemiBold);
+    QFont hintFont = tm.uiFont();
+    hintFont.setPointSizeF(9.5);
+    QFont monoFont = tm.monoFont();
+    monoFont.setPointSizeF(9.0);
+
+    const int centerY = vp.top() + int(vp.height() * 0.42);
+    const int lineGap = 22;
+
+    auto centered = [&p, &vp](const QString& text, const QFont& font, const QColor& color,
+                              int top) {
+        p.setFont(font);
+        p.setPen(color);
+        p.drawText(QRect(vp.left(), top, vp.width(), lineGap + 6), Qt::AlignHCenter | Qt::AlignTop,
+                   text);
+    };
+
+    centered(QStringLiteral("尚未打开串口"), titleFont, tm.color(theme::TextSecondary), centerY);
+    centered(QStringLiteral("选择串口与波特率，按 F5 打开串口开始监视"), hintFont,
+             tm.color(theme::TextTertiary), centerY + lineGap);
+    centered(QStringLiteral("Ctrl+D 清除 · F4 发报窗 · F6 发送设置"), monoFont,
+             tm.color(theme::TextTertiary), centerY + lineGap * 2);
+    return handled;
 }
 
 void LogView::rebuildFormats()
@@ -69,10 +110,8 @@ QTextCharFormat LogView::tagged(const QTextCharFormat& base, Tag tag) const
 
 void LogView::refreshPlaceholderTheme()
 {
-    QPalette pal = palette();
-    pal.setColor(QPalette::PlaceholderText,
-                 theme::ThemeManager::instance().color(theme::TextTertiary));
-    setPalette(pal);
+    // 占位符/正文颜色统一由 ThemeManager 的全局 palette 提供
+    update();
 }
 
 void LogView::refreshThemeFormats()
