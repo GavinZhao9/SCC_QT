@@ -503,6 +503,28 @@ void MainWindow::buildMenus()
     m_wrapAction->setCheckable(true);
     viewMenu->addSeparator();
 
+    // 字号（新增）
+    QMenu* fontMenu = viewMenu->addMenu(QStringLiteral("字体大小"));
+    auto* fontGroup = new QActionGroup(this);
+    fontGroup->setExclusive(true);
+    const struct {
+        const char* label;
+        int percent;
+    } fontSizes[] = {{"小", 90}, {"标准", 100}, {"大", 110}, {"特大", 120}};
+    const int currentScale = theme::ThemeManager::instance().fontScale();
+    for (const auto& size : fontSizes) {
+        QAction* action = fontMenu->addAction(QString::fromUtf8(size.label));
+        action->setCheckable(true);
+        action->setData(size.percent);
+        action->setChecked(size.percent == currentScale);
+        fontGroup->addAction(action);
+    }
+    connect(fontGroup, &QActionGroup::triggered, this, [](QAction* action) {
+        if (action == nullptr)
+            return;
+        theme::ThemeManager::instance().setFontScale(action->data().toInt(), true);
+    });
+
     // 语言（新增）
     QMenu* langMenu = viewMenu->addMenu(QStringLiteral("语言"));
     auto* langGroup = new QActionGroup(this);
@@ -1172,6 +1194,8 @@ void MainWindow::loadSettings()
     else if (themeValue == QLatin1String("dark"))
         mode = theme::Mode::Dark;
     theme::ThemeManager::instance().setMode(mode, false);
+    theme::ThemeManager::instance().setFontScale(
+        settings::getInt(QStringLiteral("Settings/FontScale"), 100), false);
     QAction* themeTarget = (mode == theme::Mode::Light)   ? m_themeLight
                            : (mode == theme::Mode::Dark) ? m_themeDark
                                                          : m_themeAuto;

@@ -85,6 +85,10 @@ public:
     QFont uiFont() const { return m_uiFont; }
     QFont monoFont() const { return m_monoFont; }
 
+    // 界面字号百分比：90 / 100 / 110 / 120（超出范围自动夹紧）
+    int fontScale() const { return m_fontScale; }
+    void setFontScale(int percent, bool persist = false);
+
     void applyNow();
 
 signals:
@@ -101,6 +105,7 @@ private:
 
     QApplication* m_app = nullptr;
     Mode m_mode = Mode::Auto;
+    int m_fontScale = 100;
     QColor m_tokens[2][ColorIdCount]; // [0]=Light [1]=Dark
     QFont m_uiFont;
     QFont m_monoFont;
