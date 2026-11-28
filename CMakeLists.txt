@@ -70,6 +70,8 @@ if(SCC_BUILD_GUI)
         src/ui/TitleBar.cpp
         src/ui/UiAssets.cpp
         src/ui/WindowChrome.cpp
+        src/ui/Theme.cpp
+        src/ui/ToolIcons.cpp
     )
 
     find_package(Qt6 REQUIRED COMPONENTS PrintSupport)

@@ -1,5 +1,7 @@
 #include "AppleStyle.h"
 
+#include "Theme.h"
+
 #include <QPainter>
 #include <QPainterPath>
 #include <QStyleOption>
@@ -8,14 +10,11 @@ namespace scc {
 
 namespace {
 
-// 苹果深色模式下的中性色与强调色
-const QColor kField(QStringLiteral("#2a2a2d"));
-const QColor kFieldHover(QStringLiteral("#333336"));
-const QColor kBorder(QStringLiteral("#5a5a5f"));
-const QColor kBorderDim(QStringLiteral("#3a3a3d"));
-const QColor kText(QStringLiteral("#f5f5f7"));
-const QColor kTextDim(QStringLiteral("#8e8e93"));
-const QColor kAccent(QStringLiteral("#0a84ff"));
+// 颜色全部取自当前主题，切换主题后下一次重绘即生效（无缓存）
+inline QColor token(theme::ColorId id)
+{
+    return theme::ThemeManager::instance().color(id);
+}
 
 } // namespace
 
@@ -27,7 +26,6 @@ AppleStyle::AppleStyle()
 void AppleStyle::drawChevron(QPainter* painter, const QRect& rect, Qt::ArrowType direction,
                              const QColor& color, qreal width)
 {
-    // 用两段折线画 chevron，比三角更接近苹果的圆角箭头
     const qreal w = qMin<qreal>(10.0, rect.width() - 2.0);
     const qreal h = qMin<qreal>(6.0, rect.height() - 2.0);
     if (w <= 2.0 || h <= 2.0)
@@ -88,28 +86,27 @@ void AppleStyle::drawCheckBox(QPainter* painter, const QRect& rect, bool checked
     painter->save();
     painter->setRenderHint(QPainter::Antialiasing, true);
 
-    QColor fill = kField;
-    QColor border = kBorder;
+    QColor fill = token(theme::BgField);
+    QColor border = token(theme::BorderInput);
     if (!enabled) {
-        fill = QColor(QStringLiteral("#242427"));
-        border = kBorderDim;
+        fill = token(theme::BgFieldDisabled);
+        border = token(theme::BorderHairline);
     }
-
     if (checked || partial) {
-        fill = enabled ? kAccent : QColor(QStringLiteral("#2a4a6e"));
+        fill = enabled ? token(theme::AccentFill) : token(theme::BgFieldDisabled);
         border = fill;
     }
 
-    painter->setPen(border.isValid() ? QPen(border, 1.0) : Qt::NoPen);
+    painter->setPen(QPen(border, 1.0));
     painter->setBrush(fill);
-    painter->drawRoundedRect(box, 4.0, 4.0);
+    painter->drawRoundedRect(box, 3.0, 3.0);
 
     if (checked) {
         drawCheckMark(painter, rect.adjusted(1, 1, -1, -1),
-                      enabled ? QColor(Qt::white) : QColor(QStringLiteral("#8fa9c4")));
+                      enabled ? token(theme::OnAccent) : token(theme::TextDisabled));
     } else if (partial) {
         painter->setPen(Qt::NoPen);
-        painter->setBrush(enabled ? QColor(Qt::white) : QColor(QStringLiteral("#8fa9c4")));
+        painter->setBrush(enabled ? token(theme::OnAccent) : token(theme::TextDisabled));
         QRectF dash = box.adjusted(box.width() * 0.24, box.height() * 0.45,
                                    -box.width() * 0.24, -box.height() * 0.45);
         dash.setHeight(2.0);
@@ -124,18 +121,19 @@ void AppleStyle::drawRadio(QPainter* painter, const QRect& rect, bool checked, b
     painter->setRenderHint(QPainter::Antialiasing, true);
 
     const QRectF outer = QRectF(rect).adjusted(0.75, 0.75, -0.75, -0.75);
-    const QColor accent = enabled ? kAccent : QColor(QStringLiteral("#2a4a6e"));
+    const QColor accent = enabled ? token(theme::AccentFill) : token(theme::BgFieldDisabled);
 
     if (checked) {
         painter->setPen(Qt::NoPen);
         painter->setBrush(accent);
         painter->drawEllipse(outer);
-        painter->setBrush(enabled ? QColor(Qt::white) : QColor(QStringLiteral("#8fa9c4")));
+        painter->setBrush(enabled ? token(theme::OnAccent) : token(theme::TextDisabled));
         const qreal d = outer.width() * 0.38;
         painter->drawEllipse(outer.center(), d / 2.0, d / 2.0);
     } else {
-        painter->setPen(QPen(enabled ? kBorder : kBorderDim, 1.0));
-        painter->setBrush(enabled ? kField : QColor(QStringLiteral("#242427")));
+        painter->setPen(QPen(enabled ? token(theme::BorderInput) : token(theme::BorderHairline),
+                             1.0));
+        painter->setBrush(enabled ? token(theme::BgField) : token(theme::BgFieldDisabled));
         painter->drawEllipse(outer);
     }
     painter->restore();
@@ -145,7 +143,7 @@ void AppleStyle::drawPrimitive(PrimitiveElement element, const QStyleOption* opt
                                QPainter* painter, const QWidget* widget) const
 {
     const bool enabled = option ? (option->state & State_Enabled) : true;
-    const QColor arrowColor = enabled ? kTextDim : QColor(QStringLiteral("#4a4a4f"));
+    const QColor arrowColor = token(enabled ? theme::TextSecondary : theme::TextDisabled);
 
     switch (element) {
     case PE_IndicatorArrowDown:
@@ -175,8 +173,8 @@ void AppleStyle::drawPrimitive(PrimitiveElement element, const QStyleOption* opt
         return;
 
     case PE_IndicatorMenuCheckMark:
-        drawCheckMark(painter, option->rect, option->state & State_Enabled ? kTextDim
-                                                                          : kBorderDim);
+        drawCheckMark(painter, option->rect,
+                      enabled ? token(theme::TextSecondary) : token(theme::TextDisabled));
         return;
 
     case PE_IndicatorRadioButton:
@@ -184,14 +182,13 @@ void AppleStyle::drawPrimitive(PrimitiveElement element, const QStyleOption* opt
         return;
 
     case PE_FrameFocusRect: {
-        // 键盘焦点统一画成 1px 强调色圆角框，不再用系统虚线
         if (!(option->state & State_HasFocus))
             return;
         painter->save();
         painter->setRenderHint(QPainter::Antialiasing, true);
-        painter->setPen(QPen(kAccent, 1.0));
+        painter->setPen(QPen(token(theme::Accent), 1.0));
         painter->setBrush(Qt::NoBrush);
-        painter->drawRoundedRect(QRectF(option->rect).adjusted(0.5, 0.5, -0.5, -0.5), 6.0, 6.0);
+        painter->drawRoundedRect(QRectF(option->rect).adjusted(0.5, 0.5, -0.5, -0.5), 4.0, 4.0);
         painter->restore();
         return;
     }

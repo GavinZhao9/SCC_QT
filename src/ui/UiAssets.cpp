@@ -1,5 +1,7 @@
 #include "UiAssets.h"
 
+#include "Theme.h"
+
 #include <QColor>
 #include <QDir>
 #include <QFileInfo>
@@ -28,15 +30,14 @@ QString toUrlPath(const QString& path)
     return QDir::toNativeSeparators(path).replace(QLatin1Char('\\'), QLatin1Char('/'));
 }
 
-// 画一个圆角 chevron，返回写好的 PNG 路径
 QString makeChevron(const QString& fileName, Qt::ArrowType direction, const QColor& color)
 {
     const QString path = assetDir() + QLatin1Char('/') + fileName;
     if (QFileInfo::exists(path))
         return toUrlPath(path);
 
-    const int w = 20 * kScale / 2 * 2; // 逻辑 10px -> 2x
-    const int h = 12 * kScale / 2 * 2;
+    const int w = 10 * kScale;
+    const int h = 6 * kScale;
     QPixmap pm(w, h);
     pm.fill(Qt::transparent);
 
@@ -44,67 +45,73 @@ QString makeChevron(const QString& fileName, Qt::ArrowType direction, const QCol
     p.setRenderHint(QPainter::Antialiasing, true);
 
     const QPointF c(w / 2.0, h / 2.0);
-    const qreal span = w * 0.55;
-    const qreal depth = h * 0.55;
+    const qreal span = w * 0.62;
+    const qreal depth = h * 0.62;
 
-    QPainterPath path2;
+    QPainterPath shape;
     switch (direction) {
     case Qt::UpArrow:
-        path2.moveTo(c.x() - span / 2, c.y() + depth / 2);
-        path2.lineTo(c.x(), c.y() - depth / 2);
-        path2.lineTo(c.x() + span / 2, c.y() + depth / 2);
+        shape.moveTo(c.x() - span / 2, c.y() + depth / 2);
+        shape.lineTo(c.x(), c.y() - depth / 2);
+        shape.lineTo(c.x() + span / 2, c.y() + depth / 2);
         break;
     case Qt::RightArrow:
-        path2.moveTo(c.x() - depth / 2, c.y() - span / 2);
-        path2.lineTo(c.x() + depth / 2, c.y());
-        path2.lineTo(c.x() - depth / 2, c.y() + span / 2);
+        shape.moveTo(c.x() - depth / 2, c.y() - span / 2);
+        shape.lineTo(c.x() + depth / 2, c.y());
+        shape.lineTo(c.x() - depth / 2, c.y() + span / 2);
         break;
     case Qt::LeftArrow:
-        path2.moveTo(c.x() + depth / 2, c.y() - span / 2);
-        path2.lineTo(c.x() - depth / 2, c.y());
-        path2.lineTo(c.x() + depth / 2, c.y() + span / 2);
+        shape.moveTo(c.x() + depth / 2, c.y() - span / 2);
+        shape.lineTo(c.x() - depth / 2, c.y());
+        shape.lineTo(c.x() + depth / 2, c.y() + span / 2);
         break;
     case Qt::DownArrow:
     default:
-        path2.moveTo(c.x() - span / 2, c.y() - depth / 2);
-        path2.lineTo(c.x(), c.y() + depth / 2);
-        path2.lineTo(c.x() + span / 2, c.y() - depth / 2);
+        shape.moveTo(c.x() - span / 2, c.y() - depth / 2);
+        shape.lineTo(c.x(), c.y() + depth / 2);
+        shape.lineTo(c.x() + span / 2, c.y() - depth / 2);
         break;
     }
 
     QPen pen(color, 1.5 * kScale, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin);
     p.setPen(pen);
     p.setBrush(Qt::NoBrush);
-    p.drawPath(path2);
+    p.drawPath(shape);
     p.end();
 
     pm.save(path, "PNG");
     return toUrlPath(path);
 }
 
+QString themedName(const QString& base, bool dark)
+{
+    return base + (dark ? QStringLiteral("-dark.png") : QStringLiteral("-light.png"));
+}
+
 } // namespace
 
-QString chevronDown()
+QString chevronDown(bool dark)
 {
-    return makeChevron(QStringLiteral("chevron-down.png"), Qt::DownArrow,
-                       QColor(0xa1, 0xa1, 0xa6));
+    return makeChevron(themedName(QStringLiteral("chevron-down"), dark), Qt::DownArrow,
+                       theme::ThemeManager::instance().color(theme::TextSecondary));
 }
 
-QString chevronUp()
+QString chevronUp(bool dark)
 {
-    return makeChevron(QStringLiteral("chevron-up.png"), Qt::UpArrow, QColor(0xa1, 0xa1, 0xa6));
+    return makeChevron(themedName(QStringLiteral("chevron-up"), dark), Qt::UpArrow,
+                       theme::ThemeManager::instance().color(theme::TextSecondary));
 }
 
-QString chevronRight()
+QString chevronRight(bool dark)
 {
-    return makeChevron(QStringLiteral("chevron-right.png"), Qt::RightArrow,
-                       QColor(0xa1, 0xa1, 0xa6));
+    return makeChevron(themedName(QStringLiteral("chevron-right"), dark), Qt::RightArrow,
+                       theme::ThemeManager::instance().color(theme::TextSecondary));
 }
 
-QString chevronDownDim()
+QString chevronDownDim(bool dark)
 {
-    return makeChevron(QStringLiteral("chevron-down-dim.png"), Qt::DownArrow,
-                       QColor(0x5a, 0x5a, 0x5f));
+    return makeChevron(themedName(QStringLiteral("chevron-down-dim"), dark), Qt::DownArrow,
+                       theme::ThemeManager::instance().color(theme::TextDisabled));
 }
 
 } // namespace assets

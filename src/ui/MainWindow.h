@@ -9,14 +9,17 @@
 #include "core/SerialManager.h"
 #include "ui/Dialogs.h"
 #include "ui/LogView.h"
+#include "ui/Theme.h"
 
 class QAction;
+class QActionGroup;
 class QCloseEvent;
 class QComboBox;
 class QLabel;
 class QMenu;
 class QMenuBar;
 class QTimer;
+class QToolBar;
 class QToolButton;
 
 namespace scc {
@@ -42,6 +45,7 @@ protected:
 private slots:
     void onPortBoxChanged(int index);
     void onToggleOpen();
+    void onDefaultParams();
     void onDataBurst(int comNo, const QByteArray& data);
     void onPortOpened(int comNo);
     void onPortClosed(int comNo);
@@ -60,7 +64,12 @@ private slots:
     void onSaveLog();
     void onSaveLogAs();
     void onPrintLog();
+    void onPrintPreview();
     void onClearLog();
+    void onFind();
+    void onFindNext();
+    void onOpenSendFile();
+    void onSaveSendFile();
     void onToggleCycle(bool on);
     void onToggleTrigger(bool on);
     void onTogglePause(bool on);
@@ -78,6 +87,8 @@ private slots:
     void onToggleAddEtx(bool on);
     void onToggleAddEnter(bool on);
     void onToggleAddEcho(bool on);
+    void onToggleToolBar(bool on);
+    void onToggleStatusBar(bool on);
     void onToggleConfigBar(bool on);
     void onToggleSendPane(bool on);
     void onWindowLayout(int layout);
@@ -87,18 +98,19 @@ private slots:
     void onUpdateLockIndicators();
     void onMinimize();
     void onMaximizeRestore();
-    void onToggleMaximizeState();
+    void onThemeAction(int mode);
+    void onThemeChanged();
     void onEditUndo();
     void onEditCut();
     void onEditCopy();
     void onEditPaste();
     void onEditSelectAll();
     void onOpenRecent(int index);
-    void onUpdateRecentMenu();
 
 private:
     void buildUi();
     void buildMenus();
+    void buildToolBarRow();
     void buildConfigBar();
     void buildStatusBar();
     void connectSignals();
@@ -109,7 +121,7 @@ private:
     void applyFilterToLog();
     void updateUiState();
     void updateStatus();
-    void updateTitleStatus();
+    void refreshToolIcons();
     void refreshComboPorts();
     void refreshRecentMenu();
     void addToRecent(const QString& path);
@@ -129,9 +141,13 @@ private:
 
     TitleBar* m_titleBar = nullptr;
     QMenuBar* m_menuBar = nullptr;
+    QToolBar* m_toolBar = nullptr;
     QWidget* m_configBar = nullptr;
     QWidget* m_sendHeader = nullptr;
     QLabel* m_sendMetrics = nullptr;
+    QWidget* m_sendWrap = nullptr;
+    QToolButton* m_paneCollapse = nullptr;
+
     QComboBox* m_portBox = nullptr;
     QComboBox* m_baudBox = nullptr;
     QComboBox* m_parityBox = nullptr;
@@ -140,16 +156,15 @@ private:
     QComboBox* m_rtoBox = nullptr;
     QComboBox* m_flowBox = nullptr;
 
-    QToolButton* m_openButton = nullptr;
-    QToolButton* m_sendButton = nullptr;
-    QToolButton* m_chipSend = nullptr;
-    QToolButton* m_chipTime = nullptr;
-    QToolButton* m_chipPause = nullptr;
-
     QAction* m_openAction = nullptr;
+    QAction* m_saveAction = nullptr;
+    QAction* m_paneAction = nullptr;
+    QAction* m_pauseAction = nullptr;
+    QAction* m_clearAction = nullptr;
+    QAction* m_filterAction = nullptr;
+    QAction* m_sendLineAction = nullptr;
     QAction* m_cycleAction = nullptr;
     QAction* m_triggerAction = nullptr;
-    QAction* m_pauseAction = nullptr;
     QAction* m_asciiRecvAction = nullptr;
     QAction* m_asciiSendAction = nullptr;
     QAction* m_topMostAction = nullptr;
@@ -164,15 +179,21 @@ private:
     QAction* m_etxAction = nullptr;
     QAction* m_enterAction = nullptr;
     QAction* m_echoAction = nullptr;
+    QAction* m_toolBarAction = nullptr;
+    QAction* m_statusBarAction = nullptr;
     QAction* m_configBarAction = nullptr;
-    QAction* m_sendPaneAction = nullptr;
+    QAction* m_defaultParamsAction = nullptr;
+
+    QActionGroup* m_themeGroup = nullptr;
+    QAction* m_themeAuto = nullptr;
+    QAction* m_themeLight = nullptr;
+    QAction* m_themeDark = nullptr;
 
     QMenu* m_recentMenu = nullptr;
-    QAction* m_recentActions[4] = {nullptr, nullptr, nullptr, nullptr};
+    QAction* m_recentActions[10] = {nullptr};
 
-    QLabel* m_stateChip = nullptr;
-    QLabel* m_countChip = nullptr;
-    QLabel* m_posChip = nullptr;
+    QLabel* m_stateChip = nullptr;  // 状态栏左格：就绪 / 已连接
+    QLabel* m_countChip = nullptr;  // 收/发字节
     QLabel* m_capsChip = nullptr;
     QLabel* m_numChip = nullptr;
     QLabel* m_scrollChip = nullptr;
@@ -197,12 +218,15 @@ private:
     QTimer* m_autoSaveTimer = nullptr;
 
     QString m_lastSavePath;
+    QString m_initialDir;
+    QString m_findText;
     QStringList m_recentFiles;
 
     int m_cycleLine = 0;
     int m_pendingTriggerRule = -1;
     int m_pendingTriggerPort = -1;
     int m_curCom = 0;
+    int m_paneHeight = 150;
     qint64 m_rxBytes = 0;
     qint64 m_txBytes = 0;
 };

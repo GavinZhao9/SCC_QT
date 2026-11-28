@@ -12,7 +12,7 @@
 namespace scc {
 
 namespace {
-constexpr int kTitleBarHeight = 40;
+constexpr int kTitleBarHeight = 32;
 constexpr int kButtonWidth = 46;
 } // namespace
 
@@ -117,23 +117,18 @@ TitleBar::TitleBar(QWidget* parent)
     setCursor(Qt::ArrowCursor);
 
     auto* layout = new QHBoxLayout(this);
-    layout->setContentsMargins(12, 0, 0, 0);
+    layout->setContentsMargins(8, 0, 0, 0);
     layout->setSpacing(0);
 
     m_icon = new QLabel(this);
-    m_icon->setFixedSize(18, 18);
+    m_icon->setFixedSize(16, 16);
     m_icon->setScaledContents(true);
     layout->addWidget(m_icon);
-    layout->addSpacing(10);
+    layout->addSpacing(8);
 
     m_title = new QLabel(this);
     m_title->setObjectName(QStringLiteral("titleText"));
     layout->addWidget(m_title);
-
-    layout->addSpacing(10);
-    m_subtitle = new QLabel(this);
-    m_subtitle->setObjectName(QStringLiteral("titleSubText"));
-    layout->addWidget(m_subtitle);
 
     layout->addStretch(1);
 
@@ -160,8 +155,7 @@ void TitleBar::setTitle(const QString& title)
 
 void TitleBar::setSubtitle(const QString& subtitle)
 {
-    m_subtitle->setText(subtitle);
-    m_subtitle->setVisible(!subtitle.isEmpty());
+    Q_UNUSED(subtitle); // 原版标题栏没有副标题，保留接口以兼容调用点
 }
 
 void TitleBar::setMaximized(bool maximized)

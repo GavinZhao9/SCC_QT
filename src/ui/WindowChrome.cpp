@@ -1,5 +1,7 @@
 #include "WindowChrome.h"
 
+#include "Theme.h"
+
 #include <QApplication>
 #include <QEvent>
 #include <QObject>
@@ -26,8 +28,9 @@ protected:
     {
         if (event->type() == QEvent::Show) {
             if (auto* widget = qobject_cast<QWidget*>(watched)) {
-                if (widget->isWindow() && widget->windowHandle() != nullptr)
-                    apply(widget);
+                if (widget->isWindow() && widget->windowHandle() != nullptr) {
+                    apply(widget, theme::ThemeManager::instance().variant() == theme::Variant::Dark);
+                }
             }
         }
         return QObject::eventFilter(watched, event);
@@ -36,7 +39,7 @@ protected:
 
 } // namespace
 
-void apply(QWidget* window)
+void apply(QWidget* window, bool dark)
 {
     if (window == nullptr)
         return;
@@ -45,20 +48,21 @@ void apply(QWidget* window)
     if (hwnd == nullptr)
         return;
 
-    BOOL dark = TRUE;
-    ::DwmSetWindowAttribute(hwnd, 20 /*DWMWA_USE_IMMERSIVE_DARK_MODE*/, &dark, sizeof(dark));
+    BOOL useDark = dark ? TRUE : FALSE;
+    ::DwmSetWindowAttribute(hwnd, 20 /*DWMWA_USE_IMMERSIVE_DARK_MODE*/, &useDark,
+                            sizeof(useDark));
     // Win10 2004 之前的属性号
-    ::DwmSetWindowAttribute(hwnd, 19, &dark, sizeof(dark));
+    ::DwmSetWindowAttribute(hwnd, 19, &useDark, sizeof(useDark));
 
     const DWORD preference = 2; // DWMWCP_ROUND
     ::DwmSetWindowAttribute(hwnd, 33 /*DWMWA_WINDOW_CORNER_PREFERENCE*/, &preference,
                             sizeof(preference));
 #else
-    Q_UNUSED(window);
+    Q_UNUSED(dark);
 #endif
 }
 
-void installGlobalDarkChrome(QApplication& app)
+void installGlobalChrome(QApplication& app)
 {
     app.installEventFilter(new ChromeFilter(&app));
 }

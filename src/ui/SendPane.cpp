@@ -21,24 +21,18 @@ constexpr int kTabWidth = 4;
 SendPane::SendPane(QWidget* parent)
     : QPlainTextEdit(parent)
 {
-    QFont mono;
-    mono.setFamilies({theme::logFontFamily(), theme::logFontFallback()});
-    mono.setPointSizeF(10.0);
-    mono.setStyleHint(QFont::Monospace);
-    mono.setFixedPitch(true);
+    QFont mono = theme::ThemeManager::instance().monoFont();
     setFont(mono);
 
     setTabStopDistance(fontMetrics().horizontalAdvance(QLatin1Char(' ')) * kTabWidth);
     setLineWrapMode(QPlainTextEdit::WidgetWidth);
     setPlaceholderText(
         QStringLiteral("每行一帧，字节间用空格分隔，例如：01 03 00 00 00 01\n"
-                       "Ctrl+Enter 发送当前行 · Ctrl+Alt+A 转十六进制 · Ctrl+Alt+H 转文本 · "
+                       "F2 / Ctrl+Enter 发送当前行 · Ctrl+Alt+A 转十六进制 · Ctrl+Alt+H 转文本 · "
                        "Ctrl+Alt+P 检查格式"));
 
-    QPalette pal = palette();
-    pal.setColor(QPalette::PlaceholderText, QColor(0x8e, 0x8e, 0x93));
-    setPalette(pal);
-    document()->setDocumentMargin(6);
+    refreshPlaceholderTheme();
+    document()->setDocumentMargin(4);
 
     connect(this, &QPlainTextEdit::cursorPositionChanged, this, &SendPane::emitCursorInfo);
 }
@@ -48,6 +42,15 @@ void SendPane::emitCursorInfo()
     const QTextCursor cur = textCursor();
     const QTextBlock block = cur.block();
     emit cursorInfoChanged(block.blockNumber() + 1, cur.positionInBlock() + 1);
+}
+
+void SendPane::refreshPlaceholderTheme()
+{
+    // 占位符颜色跟随主题；正文颜色由全局 QSS 控制，这里不再覆盖 palette 的其它项
+    QPalette pal = palette();
+    pal.setColor(QPalette::PlaceholderText,
+                 theme::ThemeManager::instance().color(theme::TextTertiary));
+    setPalette(pal);
 }
 
 QString SendPane::currentLineText() const

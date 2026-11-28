@@ -29,6 +29,8 @@ public:
     // mode 语义见 core/CheckSum.h。成功返回 true。
     bool applyChecksum(int mode, QString* error = nullptr);
 
+    void refreshPlaceholderTheme();
+
 signals:
     void cursorInfoChanged(int line, int column);
     void sendRequested();
