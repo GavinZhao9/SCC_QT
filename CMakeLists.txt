@@ -67,7 +67,13 @@ if(SCC_BUILD_GUI)
         src/ui/Dialogs.cpp
     )
 
-    target_link_libraries(SCC PRIVATE scc_core Qt6::Gui Qt6::Widgets)
+    target_link_libraries(SCC PRIVATE scc_core Qt6::Gui Qt6::Widgets dwmapi)
+
+    if(MSVC)
+        # C4458：参数名 data 与 QWidget::data 同名。Qt 项目中这是纯噪音，
+        # 保留 /W4 其余告警，只关掉这一条。
+        target_compile_options(SCC PRIVATE /wd4458)
+    endif()
 
     set_target_properties(SCC PROPERTIES
         WIN32_EXECUTABLE TRUE

@@ -27,18 +27,11 @@
 
 namespace {
 
-// WIN32 子系统的程序没有 stdout，--selftest 时尽量接到父控制台，
-// 接不上就把结果写到临时文件，保证自动化验证能拿到输出。
-void openConsoleForOutput()
+// WIN32 子系统的程序没有 stdout。--selftest/--bench 时统一把结果写到
+// %TEMP%\scc_selftest.log，便于自动化验证取回输出（想直接看控制台就用
+// 独立的 scc_selftest.exe 控制台程序）。
+QString openOutputLog()
 {
-#ifdef Q_OS_WIN
-    if (::AttachConsole(ATTACH_PARENT_PROCESS)) {
-        FILE* dummy = nullptr;
-        freopen_s(&dummy, "CONOUT$", "w", stdout);
-        freopen_s(&dummy, "CONOUT$", "w", stderr);
-        return;
-    }
-#endif
     const QString path =
         QStandardPaths::writableLocation(QStandardPaths::TempLocation)
         + QStringLiteral("/scc_selftest.log");
@@ -46,6 +39,7 @@ void openConsoleForOutput()
     const QByteArray native = path.toLocal8Bit();
     freopen_s(&dummy, native.constData(), "w", stdout);
     freopen_s(&dummy, native.constData(), "w", stderr);
+    return path;
 }
 
 } // namespace
@@ -78,10 +72,16 @@ int main(int argc, char** argv)
             bench = true;
     }
     if (selftest || bench) {
-        openConsoleForOutput();
+        const QString logPath = openOutputLog();
+        int rc = 0;
         if (bench)
-            return scc::runBenchmark(true);
-        return (scc::runSelfTest(true) == 0) ? 0 : 1;
+            rc = scc::runBenchmark(true);
+        else
+            rc = (scc::runSelfTest(true) == 0) ? 0 : 1;
+        std::fflush(stdout);
+        std::printf("(输出文件：%s)\n", logPath.toLocal8Bit().constData());
+        std::fflush(stdout);
+        return rc;
     }
 
     // 全局字体与主题

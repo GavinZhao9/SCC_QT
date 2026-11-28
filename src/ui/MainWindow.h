@@ -50,8 +50,8 @@ private slots:
     void onOpenLog();
     void onSaveLog();
     void onClearLog();
-    void onToggleCycle();
-    void onToggleTrigger();
+    void onToggleCycle(bool on);
+    void onToggleTrigger(bool on);
     void onTogglePause(bool on);
     void onToggleAsciiRecv(bool on);
     void onToggleAsciiSend(bool on);

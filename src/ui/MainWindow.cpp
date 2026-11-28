@@ -31,6 +31,11 @@
 #include <QVBoxLayout>
 #include <QVector>
 
+#ifdef Q_OS_WIN
+#  include <windows.h>
+#  include <dwmapi.h>
+#endif
+
 namespace scc {
 
 namespace {
@@ -41,6 +46,21 @@ constexpr int kFlushIntervalMs = 16;
 
 const char* const kOpenText = "打开串口";
 const char* const kCloseText = "关闭串口";
+
+// 让 Windows 把标题栏也画成深色，和主题一致
+void applyDarkTitleBar(HWND hwnd)
+{
+#ifdef Q_OS_WIN
+    if (hwnd == nullptr)
+        return;
+    BOOL dark = TRUE;
+    // 20 = DWMWA_USE_IMMERSIVE_DARK_MODE（Win10 2004+），19 为早期版本
+    ::DwmSetWindowAttribute(hwnd, 20, &dark, sizeof(dark));
+    ::DwmSetWindowAttribute(hwnd, 19, &dark, sizeof(dark));
+#else
+    Q_UNUSED(hwnd);
+#endif
+}
 
 // 旧版报文是 RTF（CXRichEditView::SaveFile 用 SF_RTF）。
 // QTextDocument 不支持导入 RTF，这里做一次尽力提取：剥掉控制字与
@@ -167,6 +187,11 @@ MainWindow::MainWindow(QWidget* parent)
     loadPortConfig(m_curCom);
     updateUiState();
     updateStatus();
+
+    // 窗口真正建好后再改标题栏配色
+    QTimer::singleShot(0, this, [this] {
+        applyDarkTitleBar(reinterpret_cast<HWND>(winId()));
+    });
 }
 
 MainWindow::~MainWindow() = default;
@@ -178,7 +203,7 @@ MainWindow::~MainWindow() = default;
 void MainWindow::buildUi()
 {
     setWindowTitle(QStringLiteral("SCC 串口监视工具"));
-    resize(1120, 760);
+    resize(1280, 820);
 
     m_log = new LogView(this);
     m_send = new SendPane(this);
@@ -233,6 +258,22 @@ void MainWindow::buildToolBar()
 
     m_baudBox->setCurrentIndex(params::baudIndex(115200));
     m_flowBox->setEnabled(false); // 与原版一致：流控暂不改（保留数据兼容）
+
+    // 固定宽度，避免 255 项的下拉框按最长项撑开导致工具栏溢出
+    m_portBox->setMinimumWidth(96);
+    m_portBox->setMaximumWidth(110);
+    m_baudBox->setMinimumWidth(90);
+    m_baudBox->setMaximumWidth(100);
+    m_parityBox->setMinimumWidth(90);
+    m_parityBox->setMaximumWidth(100);
+    m_dataBox->setMinimumWidth(56);
+    m_dataBox->setMaximumWidth(70);
+    m_stopBox->setMinimumWidth(70);
+    m_stopBox->setMaximumWidth(84);
+    m_flowBox->setMinimumWidth(84);
+    m_flowBox->setMaximumWidth(96);
+    m_rtoBox->setMinimumWidth(90);
+    m_rtoBox->setMaximumWidth(100);
 
     addCombo(m_portBox, QStringLiteral("串口号"));
     addCombo(m_baudBox, QStringLiteral("波特率"));
@@ -379,10 +420,10 @@ void MainWindow::buildStatusBar()
 
 void MainWindow::connectSignals()
 {
-    connect(m_serial, &SerialManager::portOpened, this, &MainWindow::onPortOpened);
-    connect(m_serial, &SerialManager::portClosed, this, &MainWindow::onPortClosed);
-    connect(m_serial, &SerialManager::portError, this, &MainWindow::onPortError);
-    connect(m_serial, &SerialManager::dataBurst, this, &MainWindow::onDataBurst);
+    connect(&m_serial, &SerialManager::portOpened, this, &MainWindow::onPortOpened);
+    connect(&m_serial, &SerialManager::portClosed, this, &MainWindow::onPortClosed);
+    connect(&m_serial, &SerialManager::portError, this, &MainWindow::onPortError);
+    connect(&m_serial, &SerialManager::dataBurst, this, &MainWindow::onDataBurst);
 
     connect(m_portBox, &QComboBox::currentIndexChanged, this, &MainWindow::onPortBoxChanged);
     connect(m_openAction, &QAction::triggered, this, &MainWindow::onToggleOpen);
@@ -1204,8 +1245,8 @@ void MainWindow::applyAutoSaveTimer()
     if (!m_autoSave.enabled && !m_autoSave.clearAfterSave)
         return;
 
-    const qint64 ms = qBound<qint64>(60000, qint64(m_autoSave.intervalMinutes) * 60000LL,
-                                     0x7FFFFFFF);
+    const qint64 ms = qBound<qint64>(60000LL, qint64(m_autoSave.intervalMinutes) * 60000LL,
+                                     qint64(0x7FFFFFFF));
     m_autoSaveTimer->start(int(ms));
 }
 

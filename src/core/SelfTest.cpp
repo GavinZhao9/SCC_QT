@@ -128,7 +128,8 @@ void testCheckSum(bool verbose)
               && quint8(frame.at(7)) == 0xCD,
           QStringLiteral("MODBUS 整帧 01 03 00 00 00 0A C5 CD"), verbose);
 
-    QByteArray tooShort(char(0x01));
+    QByteArray tooShort;
+    tooShort.append(char(0x01));
     tooShort.append(char(0x03));
     QByteArray dummy;
     check(!modbusFrame(tooShort, &dummy), QStringLiteral("MODBUS 数据不足 6 字节应拒绝"),
