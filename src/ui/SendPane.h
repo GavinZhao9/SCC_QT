@@ -4,7 +4,13 @@
 #include <QPlainTextEdit>
 #include <QString>
 
+class QPaintEvent;
+class QRect;
+class QResizeEvent;
+
 namespace scc {
+
+class LineNumberArea;
 
 // 发报窗。
 // 与原版 CXRichEditCtrl 的差别：按"行"操作（取行、替换行、行尾追加），
@@ -30,6 +36,7 @@ public:
     bool applyChecksum(int mode, QString* error = nullptr);
 
     void refreshPlaceholderTheme();
+    int lineNumberAreaWidth() const;
 
 signals:
     void cursorInfoChanged(int line, int column);
@@ -38,10 +45,18 @@ signals:
 
 protected:
     void keyPressEvent(QKeyEvent* event) override;
+    void resizeEvent(QResizeEvent* event) override;
 
 private:
+    friend class LineNumberArea;
+
     QByteArray lineBytes(bool* ok, QString* error = nullptr, int* errorPos = nullptr) const;
     void emitCursorInfo();
+    void updateLineNumberAreaWidth(int newBlockCount);
+    void updateLineNumberArea(const QRect& rect, int dy);
+    void paintLineNumbers(QPaintEvent* event);
+
+    QWidget* m_lineNumberArea = nullptr;
 };
 
 } // namespace scc

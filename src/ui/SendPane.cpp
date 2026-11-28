@@ -5,10 +5,15 @@
 #include "ui/Theme.h"
 
 #include <QFont>
+#include <QFontMetrics>
 #include <QKeyEvent>
+#include <QPaintEvent>
+#include <QPainter>
+#include <QResizeEvent>
 #include <QTextBlock>
 #include <QTextCursor>
 #include <QTextDocument>
+#include <QWidget>
 
 namespace scc {
 
@@ -17,6 +22,27 @@ namespace {
 constexpr int kTabWidth = 4;
 
 } // namespace
+
+class LineNumberArea : public QWidget
+{
+public:
+    explicit LineNumberArea(SendPane* pane)
+        : QWidget(pane)
+        , m_pane(pane)
+    {
+    }
+
+    QSize sizeHint() const override
+    {
+        return QSize(m_pane->lineNumberAreaWidth(), 0);
+    }
+
+protected:
+    void paintEvent(QPaintEvent* event) override { m_pane->paintLineNumbers(event); }
+
+private:
+    SendPane* m_pane;
+};
 
 SendPane::SendPane(QWidget* parent)
     : QPlainTextEdit(parent)
@@ -34,7 +60,17 @@ SendPane::SendPane(QWidget* parent)
     refreshPlaceholderTheme();
     document()->setDocumentMargin(4);
 
+    m_lineNumberArea = new LineNumberArea(this);
+    m_lineNumberArea->setObjectName(QStringLiteral("lineNumberArea"));
+    connect(this, &QPlainTextEdit::blockCountChanged, this,
+            &SendPane::updateLineNumberAreaWidth);
+    connect(this, &QPlainTextEdit::updateRequest, this, &SendPane::updateLineNumberArea);
     connect(this, &QPlainTextEdit::cursorPositionChanged, this, &SendPane::emitCursorInfo);
+    connect(this, &QPlainTextEdit::cursorPositionChanged, this, [this] {
+        if (m_lineNumberArea != nullptr)
+            m_lineNumberArea->update();
+    });
+    updateLineNumberAreaWidth(0);
 }
 
 void SendPane::emitCursorInfo()
@@ -48,7 +84,99 @@ void SendPane::refreshPlaceholderTheme()
 {
     // 占位符颜色统一由 ThemeManager::palette() 提供；这里保持空实现，
     // 避免控件级 setPalette 在构造期触发重绘（曾导致启动崩溃）。
+    if (m_lineNumberArea != nullptr) {
+        updateLineNumberAreaWidth(0);
+        m_lineNumberArea->update();
+    }
     update();
+}
+
+int SendPane::lineNumberAreaWidth() const
+{
+    int digits = 1;
+    int max = qMax(1, blockCount());
+    while (max >= 10) {
+        max /= 10;
+        ++digits;
+    }
+    const int width =
+        fontMetrics().horizontalAdvance(QLatin1Char('9')) * qMax(2, digits) + 20;
+    return qBound(36, width, 60);
+}
+
+void SendPane::updateLineNumberAreaWidth(int)
+{
+    const int width = lineNumberAreaWidth();
+    if (m_lineNumberArea != nullptr && m_lineNumberArea->width() == width)
+        return;
+
+    setViewportMargins(width, 0, 0, 0);
+    if (m_lineNumberArea != nullptr) {
+        const QRect area = contentsRect();
+        m_lineNumberArea->setGeometry(
+            QRect(area.left(), area.top(), width, area.height()));
+    }
+}
+
+void SendPane::updateLineNumberArea(const QRect& rect, int dy)
+{
+    if (m_lineNumberArea == nullptr)
+        return;
+    if (dy != 0)
+        m_lineNumberArea->scroll(0, dy);
+    else
+        m_lineNumberArea->update(0, rect.y(), m_lineNumberArea->width(), rect.height());
+
+    if (rect.contains(viewport()->rect()))
+        updateLineNumberAreaWidth(0);
+}
+
+void SendPane::resizeEvent(QResizeEvent* event)
+{
+    QPlainTextEdit::resizeEvent(event);
+    if (m_lineNumberArea != nullptr) {
+        const QRect area = contentsRect();
+        m_lineNumberArea->setGeometry(
+            QRect(area.left(), area.top(), lineNumberAreaWidth(), area.height()));
+    }
+}
+
+void SendPane::paintLineNumbers(QPaintEvent* event)
+{
+    if (m_lineNumberArea == nullptr)
+        return;
+
+    const theme::ThemeManager& tm = theme::ThemeManager::instance();
+    QPainter painter(m_lineNumberArea);
+    painter.fillRect(event->rect(), tm.color(theme::BgChrome));
+    painter.setPen(QPen(tm.color(theme::BorderHairline), 1.0));
+    painter.drawLine(m_lineNumberArea->width() - 1, event->rect().top(),
+                     m_lineNumberArea->width() - 1, event->rect().bottom());
+
+    QFont lineFont = tm.monoFont();
+    lineFont.setPixelSize(11);
+    painter.setFont(lineFont);
+    const QFontMetrics metrics(lineFont);
+    const int currentBlock = textCursor().blockNumber();
+
+    QTextBlock block = firstVisibleBlock();
+    int blockNumber = block.blockNumber();
+    int top = qRound(blockBoundingGeometry(block).translated(contentOffset()).top());
+    int bottom = top + qRound(blockBoundingRect(block).height());
+
+    while (block.isValid() && top <= event->rect().bottom()) {
+        if (block.isVisible() && bottom >= event->rect().top()) {
+            painter.setPen(blockNumber == currentBlock ? tm.color(theme::Accent)
+                                                       : tm.color(theme::TextTertiary));
+            painter.drawText(0, top, m_lineNumberArea->width() - 10, metrics.height(),
+                             Qt::AlignRight | Qt::AlignVCenter,
+                             QString::number(blockNumber + 1));
+        }
+        block = block.next();
+        top = bottom;
+        bottom = top + qRound(blockBoundingRect(block).height());
+        ++blockNumber;
+    }
 }
 
 QString SendPane::currentLineText() const

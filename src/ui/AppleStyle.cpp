@@ -186,9 +186,10 @@ void AppleStyle::drawPrimitive(PrimitiveElement element, const QStyleOption* opt
             return;
         painter->save();
         painter->setRenderHint(QPainter::Antialiasing, true);
-        painter->setPen(QPen(token(theme::Accent), 1.0));
+        painter->setPen(QPen(token(theme::Accent), 2.0));
         painter->setBrush(Qt::NoBrush);
-        painter->drawRoundedRect(QRectF(option->rect).adjusted(0.5, 0.5, -0.5, -0.5), 4.0, 4.0);
+        painter->drawRoundedRect(QRectF(option->rect).adjusted(1.0, 1.0, -1.0, -1.0), 6.0,
+                                 6.0);
         painter->restore();
         return;
     }
@@ -216,7 +217,7 @@ int AppleStyle::pixelMetric(PixelMetric metric, const QStyleOption* option,
     case PM_SmallIconSize:
         return 16;
     case PM_ScrollBarExtent:
-        return 11;
+        return 10;
     default:
         break;
     }

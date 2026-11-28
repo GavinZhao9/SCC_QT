@@ -1,6 +1,7 @@
 #pragma once
 
 #include <QByteArray>
+#include <QList>
 #include <QMainWindow>
 #include <QString>
 #include <QStringList>
@@ -18,8 +19,8 @@ class QComboBox;
 class QLabel;
 class QMenu;
 class QMenuBar;
+class QPushButton;
 class QTimer;
-class QToolBar;
 class QToolButton;
 
 namespace scc {
@@ -112,7 +113,7 @@ private slots:
 private:
     void buildUi();
     void buildMenus();
-    void buildToolBarRow();
+    void buildActionRail();
     void buildConfigBar();
     void buildStatusBar();
     void connectSignals();
@@ -128,7 +129,6 @@ private:
 
     QHash<QAction*, QString> m_sourceText;
     QHash<QAction*, QString> m_sourceTip;
-    QHash<QAction*, QString> m_sourceIconText;
     QAction* m_langZhAction = nullptr;
     QAction* m_langEnAction = nullptr;
     int m_lastCursorLine = 1;
@@ -152,8 +152,14 @@ private:
 
     TitleBar* m_titleBar = nullptr;
     QMenuBar* m_menuBar = nullptr;
-    QToolBar* m_toolBar = nullptr;
+    QWidget* m_actionRail = nullptr;
+    QList<QToolButton*> m_railButtons;
     QWidget* m_configBar = nullptr;
+    QPushButton* m_openButton = nullptr;
+    QWidget* m_logCard = nullptr;
+    QLabel* m_logMeta = nullptr;
+    QLabel* m_legendSend = nullptr;
+    QLabel* m_legendRecv = nullptr;
     QWidget* m_sendHeader = nullptr;
     QLabel* m_sendMetrics = nullptr;
     QWidget* m_sendWrap = nullptr;
@@ -204,8 +210,8 @@ private:
     QMenu* m_recentMenu = nullptr;
     QAction* m_recentActions[10] = {nullptr};
 
+    QLabel* m_stateDot = nullptr;
     QLabel* m_stateChip = nullptr;  // 状态栏左格：就绪 / 已连接
-    QLabel* m_countChip = nullptr;  // 收/发字节
     QLabel* m_capsChip = nullptr;
     QLabel* m_numChip = nullptr;
     QLabel* m_scrollChip = nullptr;

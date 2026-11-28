@@ -11,7 +11,7 @@ struct LogOptions
 {
     bool showTime = true;
     bool showPort = true;
-    bool showDir = true;   // 显示 ↑（收）/ ↓（发）
+    bool showDir = true;   // 显示 ↑（发）/ ↓（收）
     bool showSend = true;  // 显示自己发出的内容
     bool ascii = false;    // false = 十六进制
     bool paused = false;

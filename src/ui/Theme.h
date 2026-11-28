@@ -85,9 +85,9 @@ public:
     QFont uiFont() const { return m_uiFont; }
     QFont monoFont() const { return m_monoFont; }
 
-    // 工具栏图标边长（固定 18px，不随任何设置变化）
+    // 操作栏图标边长（固定 20px，20px 网格，不随任何设置变化）
     int iconPx() const { return kIconPx; }
-    static constexpr int kIconPx = 18;
+    static constexpr int kIconPx = 20;
 
     void applyNow();
 
@@ -128,7 +128,7 @@ inline QColor logRecv() { return ThemeManager::instance().color(LogRecv); }
 inline QColor logSend() { return ThemeManager::instance().color(LogSend); }
 inline QColor logNotice() { return ThemeManager::instance().color(LogNotice); }
 
-inline QString uiFontFamily() { return QStringLiteral("Microsoft YaHei UI"); }
+inline QString uiFontFamily() { return QStringLiteral("Segoe UI Variable Text"); }
 inline QString logFontFamily() { return QStringLiteral("Cascadia Mono"); }
 inline QString logFontFallback() { return QStringLiteral("Consolas"); }
 

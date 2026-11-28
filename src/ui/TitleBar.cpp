@@ -14,7 +14,7 @@
 namespace scc {
 
 namespace {
-constexpr int kTitleBarHeight = 40;
+constexpr int kTitleBarHeight = 44;
 constexpr int kButtonWidth = 46;
 } // namespace
 
@@ -90,7 +90,7 @@ void WindowButton::paintEvent(QPaintEvent*)
 
     // 字形中心吸附到半像素，保证笔画满覆盖
     const QPointF c(std::floor(width() / 2.0) + 0.5, std::floor(height() / 2.0) + 0.5);
-    const qreal h = 7.0; // 14x14 字形区
+    const qreal h = 8.0; // 16x16 字形区
 
     switch (m_kind) {
     case Minimize:
@@ -100,7 +100,7 @@ void WindowButton::paintEvent(QPaintEvent*)
         p.drawRoundedRect(QRectF(c.x() - h, c.y() - h, h * 2, h * 2), 1.5, 1.5);
         break;
     case Restore: {
-        const qreal s = 5.4;
+        const qreal s = 6.0;
         p.drawRoundedRect(QRectF(c.x() - s + 1.4, c.y() - s - 1.7, s * 2, s * 2), 1.5, 1.5);
         const QColor fill =
             active ? (isDown() ? tm.color(theme::GlyphFillPressed)
@@ -134,8 +134,9 @@ TitleBar::TitleBar(QWidget* parent)
     layout->setSpacing(0);
 
     m_icon = new QLabel(this);
-    m_icon->setFixedSize(18, 18);
-    m_icon->setScaledContents(true);
+    m_icon->setFixedSize(20, 20);
+    m_icon->setScaledContents(false);
+    m_icon->setAlignment(Qt::AlignCenter);
     layout->addWidget(m_icon);
     layout->addSpacing(8);
 

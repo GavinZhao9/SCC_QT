@@ -2,6 +2,7 @@
 #include <QByteArray>
 #include <QDebug>
 #include <QFont>
+#include <QGuiApplication>
 #include <QMutex>
 #include <QStandardPaths>
 #include <QString>
@@ -53,6 +54,8 @@ QString openOutputLog()
 
 int main(int argc, char** argv)
 {
+    QGuiApplication::setHighDpiScaleFactorRoundingPolicy(
+        Qt::HighDpiScaleFactorRoundingPolicy::PassThrough);
     QApplication app(argc, argv);
     QApplication::setOrganizationName(QStringLiteral("WzmWorld"));
     QApplication::setApplicationName(QStringLiteral("SCC"));

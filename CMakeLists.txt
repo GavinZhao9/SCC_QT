@@ -69,7 +69,6 @@ if(SCC_BUILD_GUI)
         src/ui/AppleStyle.cpp
         src/ui/AppIcon.cpp
         src/ui/TitleBar.cpp
-        src/ui/UiAssets.cpp
         src/ui/WindowChrome.cpp
         src/ui/Theme.cpp
         src/ui/ToolIcons.cpp
@@ -98,8 +97,9 @@ if(SCC_BUILD_GUI)
     add_executable(scc_uitest
         selftest/ui_main.cpp
         src/ui/LogView.cpp
+        src/ui/SendPane.cpp
         src/ui/Theme.cpp
-        src/ui/UiAssets.cpp
+        src/ui/ToolIcons.cpp
         src/ui/WindowChrome.cpp
     )
 

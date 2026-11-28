@@ -67,12 +67,12 @@ bool LogView::viewportEvent(QEvent* event)
     const QRect vp = viewport()->rect();
 
     QFont titleFont = tm.uiFont();
-    titleFont.setPointSizeF(10.5);
+    titleFont.setPixelSize(15);
     titleFont.setWeight(QFont::DemiBold);
     QFont hintFont = tm.uiFont();
-    hintFont.setPointSizeF(9.5);
+    hintFont.setPixelSize(13);
     QFont monoFont = tm.monoFont();
-    monoFont.setPointSizeF(9.0);
+    monoFont.setPixelSize(12);
 
     const int centerY = vp.top() + int(vp.height() * 0.42);
     const int lineGap = 22;
@@ -239,8 +239,8 @@ void LogView::appendSegments(int comNo, const QString& payload, bool received)
     }
     if (m_opt.showDir) {
         QTextCharFormat arrow = received ? m_fmtRecv : m_fmtSend;
-        arrow.setProperty(kTagProperty, int(TagArrow));
-        cur.insertText(received ? QStringLiteral("↑ ") : QStringLiteral("↓ "), arrow);
+        arrow.setProperty(kTagProperty, int(received ? TagRecv : TagSend));
+        cur.insertText(received ? QStringLiteral("↓ ") : QStringLiteral("↑ "), arrow);
     }
 
     cur.insertText(payload, received ? m_fmtRecv : m_fmtSend);
