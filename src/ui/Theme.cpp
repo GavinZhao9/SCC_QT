@@ -526,6 +526,12 @@ QLabel#lockCell[on="true"] {
     color: @TextPrimary@;
     font-weight: 600;
 }
+QLabel#aiChip {
+    color: @Accent@;
+    font-size: 11px;
+    font-weight: 600;
+    padding: 0 8px;
+}
 
 /* ===== 分隔条 ===== */
 QSplitter::handle:vertical {

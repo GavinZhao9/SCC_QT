@@ -2,6 +2,7 @@
 #include <QAction>
 #include <QByteArray>
 #include <QComboBox>
+#include <QCoreApplication>
 #include <QDebug>
 #include <QFont>
 #include <QGuiApplication>
@@ -15,8 +16,13 @@
 
 #include <cstdio>
 #include <cstring>
+#ifdef Q_OS_WIN
+#  include <fcntl.h>
+#  include <io.h>
+#endif
 
 #include "AppInfo.h"
+#include "automation/McpStdioServer.h"
 #include "core/I18n.h"
 #include "core/SelfTest.h"
 #include "core/Settings.h"
@@ -58,6 +64,27 @@ QAction* cycleActionFor(QWidget* root)
     return nullptr;
 }
 
+bool hasArgument(int argc, char** argv, const char* name)
+{
+    for (int i = 1; i < argc; ++i) {
+        if (std::strcmp(argv[i], name) == 0)
+            return true;
+    }
+    return false;
+}
+
+QString profileArgument(int argc, char** argv)
+{
+    for (int i = 1; i < argc; ++i) {
+        const QByteArray arg(argv[i]);
+        if (arg == "--profile" && i + 1 < argc)
+            return QString::fromLocal8Bit(argv[i + 1]);
+        if (arg.startsWith("--profile="))
+            return QString::fromLocal8Bit(arg.mid(10).constData());
+    }
+    return {};
+}
+
 // WIN32 子系统的程序没有 stdout。--selftest/--bench 时统一把结果写到
 // %TEMP%\scc_selftest.log，便于自动化验证取回输出。
 QString openOutputLog()
@@ -75,6 +102,21 @@ QString openOutputLog()
 
 int main(int argc, char** argv)
 {
+    if (hasArgument(argc, argv, "--mcp")) {
+        QCoreApplication coreApp(argc, argv);
+        QCoreApplication::setOrganizationName(QStringLiteral("WzmWorld"));
+        QCoreApplication::setApplicationName(
+            QString::fromLatin1(scc::appinfo::ShortName));
+        const QString profile = profileArgument(argc, argv);
+        scc::settings::init(profile);
+#ifdef Q_OS_WIN
+        _setmode(_fileno(stdin), _O_BINARY);
+        _setmode(_fileno(stdout), _O_BINARY);
+#endif
+        const QByteArray profileUtf8 = profile.toUtf8();
+        return scc::automation::runMcpStdioServer(profileUtf8.constData());
+    }
+
     QGuiApplication::setHighDpiScaleFactorRoundingPolicy(
         Qt::HighDpiScaleFactorRoundingPolicy::PassThrough);
     QApplication app(argc, argv);

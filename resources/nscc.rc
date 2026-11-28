@@ -3,8 +3,8 @@
 IDI_APP_ICON ICON "nscc.ico"
 
 1 VERSIONINFO
- FILEVERSION 1,0,0,0
- PRODUCTVERSION 1,0,0,0
+ FILEVERSION 1,1,0,0
+ PRODUCTVERSION 1,1,0,0
  FILEFLAGSMASK 0x3fL
 #ifdef _DEBUG
  FILEFLAGS VS_FF_DEBUG
@@ -21,12 +21,12 @@ BEGIN
         BEGIN
             VALUE "CompanyName", "Gavin Zhao\0"
             VALUE "FileDescription", "NSCC Serial Port Monitor\0"
-            VALUE "FileVersion", "1.0.0.0\0"
+            VALUE "FileVersion", "1.1.0.0\0"
             VALUE "InternalName", "NSCC\0"
             VALUE "LegalCopyright", "Copyright (C) 2026 Gavin Zhao\0"
             VALUE "OriginalFilename", "NSCC.exe\0"
             VALUE "ProductName", "NSCC Serial Port Monitor\0"
-            VALUE "ProductVersion", "V1.0.0\0"
+            VALUE "ProductVersion", "V1.1.0\0"
         END
     END
     BLOCK "VarFileInfo"

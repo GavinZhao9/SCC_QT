@@ -192,6 +192,7 @@ int main(int argc, char** argv)
         {Save, "save"},       {Pane, "pane"},       {Play, "open"},    {Pause, "pause"},
         {Clear, "clear"},     {Filter, "filter"},   {SendLine, "send"}, {Loop, "loop"},
         {Trigger, "trigger"}, {AscRecv, "rx"},      {AscSend, "tx"},   {Refresh, "refresh"},
+        {Automation, "automation"},
     };
     for (const auto& entry : icons) {
         if (!checkIcon(entry.id, entry.name))

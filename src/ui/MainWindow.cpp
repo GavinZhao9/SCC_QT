@@ -1,6 +1,7 @@
 #include "MainWindow.h"
 
 #include "AppInfo.h"
+#include "automation/AutomationServer.h"
 #include "core/CheckSum.h"
 #include "core/Hex.h"
 #include "core/I18n.h"
@@ -210,6 +211,7 @@ MainWindow::MainWindow(QWidget* parent)
     buildActionRail();
     buildConfigBar();
     buildStatusBar();
+    m_automation = new AutomationServer(this, settings::profileName(), this);
     connectSignals();
     loadSendPaneDraft();
     loadSettings();
@@ -720,6 +722,10 @@ void MainWindow::buildMenus()
     advance->setShortcut(QKeySequence(Qt::Key_F6));
     toolMenu->addSeparator();
     toolMenu->addAction(QStringLiteral("转发设置(&Z)…"), this, &MainWindow::onShowTransmitSettings);
+    toolMenu->addSeparator();
+    m_aiControlAction = toolMenu->addAction(QStringLiteral("允许 AI 控制（本会话）"));
+    m_aiControlAction->setCheckable(true);
+    m_aiControlAction->setToolTip(QStringLiteral("允许本机 AI 通过 MCP 控制串口和发报窗"));
 
     // ---- 添加校验 ----
     QMenu* csMenu = m_menuBar->addMenu(QStringLiteral("添加校验(&P)"));
@@ -874,6 +880,7 @@ void MainWindow::buildActionRail()
     addRailButton(m_asciiSendAction);
     layout->addStretch(1);
     addSeparator();
+    addRailButton(m_aiControlAction);
     addRailButton(m_saveAction);
 }
 
@@ -1009,6 +1016,7 @@ void MainWindow::buildStatusBar()
     m_capsChip = mk(QStringLiteral("lockCell"));
     m_numChip = mk(QStringLiteral("lockCell"));
     m_scrollChip = mk(QStringLiteral("lockCell"));
+    m_aiChip = mk(QStringLiteral("aiChip"));
 
     m_capsChip->setText(T("大写"));
     m_numChip->setText(T("数字"));
@@ -1016,10 +1024,15 @@ void MainWindow::buildStatusBar()
     m_capsChip->setAlignment(Qt::AlignCenter);
     m_numChip->setAlignment(Qt::AlignCenter);
     m_scrollChip->setAlignment(Qt::AlignCenter);
+    m_aiChip->setAlignment(Qt::AlignCenter);
+    m_aiChip->setText(T("AI 可控"));
+    m_aiChip->setProperty("sourceText", QStringLiteral("AI 可控"));
+    m_aiChip->setVisible(false);
 
     m_stateDot->setProperty("state", QStringLiteral("idle"));
     bar->addWidget(m_stateDot);
     bar->addWidget(m_stateChip, 1);
+    bar->addPermanentWidget(m_aiChip);
     bar->addPermanentWidget(m_capsChip);
     bar->addPermanentWidget(m_numChip);
     bar->addPermanentWidget(m_scrollChip);
@@ -1057,6 +1070,7 @@ void MainWindow::connectSignals()
     });
 
     connect(m_paneAction, &QAction::toggled, this, &MainWindow::onToggleSendPane);
+    connect(m_aiControlAction, &QAction::toggled, this, &MainWindow::onToggleAiControl);
     connect(m_toolBarAction, &QAction::toggled, this, &MainWindow::onToggleToolBar);
     connect(m_statusBarAction, &QAction::toggled, this, &MainWindow::onToggleStatusBar);
     connect(m_configBarAction, &QAction::toggled, this, &MainWindow::onToggleConfigBar);
@@ -1193,7 +1207,7 @@ void MainWindow::retranslate()
         if (action->menu() != nullptr)
             walkMenu(action->menu());
     }
-    for (QAction* action : {m_saveAction, m_clearAction, m_filterAction})
+    for (QAction* action : {m_saveAction, m_clearAction, m_filterAction, m_aiControlAction})
         applyAction(action);
 
     // 工具栏 action 已含在菜单里；配置栏 tooltip 与状态栏文字单独翻译
@@ -1331,6 +1345,7 @@ void MainWindow::refreshToolIcons()
     }
 
     actionIcon(m_saveAction, toolicons::Save);
+    actionIcon(m_aiControlAction, toolicons::Automation);
     actionIcon(m_paneAction, toolicons::Pane);
     if (m_openAction != nullptr) {
         const QColor color = portOpen ? tm.color(theme::DangerFill) : ink;
@@ -2047,6 +2062,7 @@ void MainWindow::onDataBurst(int comNo, const QByteArray& data)
     if (data.isEmpty())
         return;
 
+    emit automationSerialData(comNo, data, true);
     m_rxBytes += data.size();
     const bool pass = [this, &data]() {
         if (!m_filter.enabled)
@@ -2096,8 +2112,10 @@ void MainWindow::forwardIfNeeded(int comNo, const QByteArray& data)
     QString error;
     const qint64 sent = m_serial.send(target, data, &error);
     if (sent > 0) {
+        const QByteArray visible = data.left(static_cast<int>(sent));
         m_txBytes += sent;
-        m_log->appendData(target, data, false);
+        m_log->appendData(target, visible, false);
+        emit automationSerialData(target, visible, false);
     }
 }
 
@@ -2204,8 +2222,10 @@ bool MainWindow::sendLine(int comNo, int lineIndex)
         return false;
     }
 
+    const QByteArray visible = data.left(static_cast<int>(sent));
     m_txBytes += sent;
-    m_log->appendData(comNo, data, false);
+    m_log->appendData(comNo, visible, false);
+    emit automationSerialData(comNo, visible, false);
 
     if (m_toNext) {
         QTextCursor cur = m_send->textCursor();
@@ -2446,6 +2466,24 @@ void MainWindow::onToggleConfigBar(bool on)
 {
     if (m_configBar != nullptr)
         m_configBar->setVisible(on);
+}
+
+void MainWindow::onToggleAiControl(bool on)
+{
+    if (m_automation == nullptr)
+        return;
+    QString error;
+    if (!m_automation->setEnabled(on, &error)) {
+        const QSignalBlocker blocker(m_aiControlAction);
+        m_aiControlAction->setChecked(false);
+        showInfo(QStringLiteral("AI 控制启动失败"), error);
+        return;
+    }
+    if (m_aiChip != nullptr)
+        m_aiChip->setVisible(on);
+    if (m_log != nullptr)
+        m_log->appendNotice(on ? QStringLiteral("[AI] 本会话控制已授权")
+                               : QStringLiteral("[AI] 本会话控制已关闭"));
 }
 
 void MainWindow::onToggleSendPane(bool on)
@@ -2949,6 +2987,8 @@ void MainWindow::showInfo(const QString& title, const QString& text)
 void MainWindow::closeEvent(QCloseEvent* event)
 {
     qInfo("main: closeEvent start");
+    if (m_automation != nullptr)
+        m_automation->setEnabled(false);
     m_cycleTimer->stop();
     m_triggerTimer->stop();
     m_autoSaveTimer->stop();

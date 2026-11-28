@@ -27,6 +27,7 @@ class QToolButton;
 namespace scc {
 
 class LogView;
+class AutomationServer;
 class SendPane;
 class TitleBar;
 
@@ -37,6 +38,9 @@ class MainWindow : public QMainWindow
 public:
     explicit MainWindow(QWidget* parent = nullptr);
     ~MainWindow() override;
+
+signals:
+    void automationSerialData(int comNo, const QByteArray& data, bool received);
 
 protected:
     void closeEvent(QCloseEvent* event) override;
@@ -97,6 +101,7 @@ private slots:
     void onToggleStatusBar(bool on);
     void onToggleConfigBar(bool on);
     void onToggleSendPane(bool on);
+    void onToggleAiControl(bool on);
     void onWindowLayout(int layout);
     void onShowAbout();
     void onShowUsage();
@@ -115,6 +120,8 @@ private slots:
     void onOpenRecent(int index);
 
 private:
+    friend class AutomationServer;
+
     void buildUi();
     void buildMenus();
     void buildActionRail();
@@ -196,6 +203,7 @@ private:
 
     QAction* m_openAction = nullptr;
     QAction* m_saveAction = nullptr;
+    QAction* m_aiControlAction = nullptr;
     QAction* m_paneAction = nullptr;
     QAction* m_pauseAction = nullptr;
     QAction* m_clearAction = nullptr;
@@ -236,7 +244,9 @@ private:
     QLabel* m_capsChip = nullptr;
     QLabel* m_numChip = nullptr;
     QLabel* m_scrollChip = nullptr;
+    QLabel* m_aiChip = nullptr;
     QTimer* m_lockTimer = nullptr;
+    AutomationServer* m_automation = nullptr;
 
     LogOptions m_logOptions;
     bool m_asciiSend = false;

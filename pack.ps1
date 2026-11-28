@@ -1,7 +1,7 @@
 [CmdletBinding()]
 param(
     [string]$QtDir = 'D:\Qt\6.8.3\msvc2022_64',
-    [string]$DistName = 'NSCC-1.0.0-win64'
+    [string]$DistName = 'NSCC-1.1.0-win64'
 )
 
 # Portable package builder. Kept separate from build.ps1 so that packaging

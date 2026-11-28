@@ -4,7 +4,7 @@
 
 当前工程仓库：[GavinZhao9/SCC_QT](https://github.com/GavinZhao9/SCC_QT.git)
 
-- 当前版本：`V1.0.0`
+- 当前版本：`V1.1.0`
 - 作者：Gavin Zhao
 - 邮箱：JUNEFT99@163.com
 
@@ -110,7 +110,7 @@
 .\build.ps1 -Config Debug   # Debug 构建
 .\build.ps1 -NoGui          # 只编核心库与自测
 
-.\pack.ps1                  # 生成 out\NSCC-1.0.0-win64\ 和 .zip 便携包
+.\pack.ps1                  # 生成 out\NSCC-1.1.0-win64\ 和 .zip 便携包
 .\pack-single.ps1           # 生成 out\NSCC-串口监视工具.exe（单文件分发）
 ```
 
@@ -121,11 +121,52 @@
 
 - `build\bin\NSCC.exe` — 主程序
 - `build\bin\scc_selftest.exe` — 控制台自测
-- `out\NSCC-1.0.0-win64\` + `.zip` — 便携包（解压即用，无需安装 Qt）
+- `out\NSCC-1.1.0-win64\` + `.zip` — 便携包（解压即用，无需安装 Qt）
 - `out\NSCC-串口监视工具.exe` — 单个自解压分发包，包含主程序、Qt、插件和 VC++ 运行库
 
 单文件版首次启动会解包到 `%LOCALAPPDATA%\NSCC\Runtime\<版本标识>`，之后直接复用。
 发给其他人时只需要发送 `NSCC-串口监视工具.exe`；程序仍从该 exe 启动，不会在桌面留下旁路文件。
+
+## AI 控制与 MCP
+
+NSCC 可以作为本机 MCP stdio 服务，让支持 MCP 的 AI 客户端枚举串口、收发数据、
+执行请求/应答测试，以及控制发报窗和循环发送。
+
+1. 启动 NSCC。
+2. 点击顶部“AI 控制”图标，状态栏出现“AI 可控”。
+3. 在 MCP 客户端中加入 [mcp.json.example](mcp.json.example)，将 `command`
+   改为实际 EXE 路径。
+4. MCP 客户端以同一 EXE 加 `--mcp` 参数启动桥接进程，无需第二个程序。
+
+```json
+{
+  "mcpServers": {
+    "nscc-serial": {
+      "command": "D:\\path\\NSCC-串口监视工具.exe",
+      "args": ["--mcp"]
+    }
+  }
+}
+```
+
+MCP 工具包括：
+
+- `nscc_get_state`：连接、循环、计数与日志状态
+- `serial_list_ports`、`serial_open`、`serial_close`
+- `serial_write`、`serial_read`、`serial_expect`、`serial_transaction`
+- `send_pane_get_text`、`send_pane_set_text`、`send_pane_send_line`
+- `cycle_start`、`cycle_stop`、`log_clear`
+
+数据支持 `hex`、`utf8` 和 `base64`。`serial_read` 使用递增游标；
+`serial_transaction` 可在一次调用中完成发送和响应匹配。
+
+安全边界：
+
+- 控制默认关闭，必须由用户在 GUI 中按会话授权。
+- 只使用当前 Windows 用户可访问的命名管道，不监听 TCP 端口。
+- 授权令牌在关闭 AI 控制或退出 NSCC 时删除。
+- MCP 客户端启动时若 GUI 未运行，会打开 GUI 并等待用户授权。
+- 服务端同时支持 MCP `2026-07-28` 和 `2025-11-25` 协议。
 
 ## 自测与压测
 
@@ -135,16 +176,17 @@
 .\build\bin\NSCC.exe --selftest     # 结果写到 %TEMP%\scc_selftest.log
 .\build\bin\NSCC.exe --ui-smoke     # 打开当前串口、发一帧、切主题/语言/界面比例并验证折叠后退出
 .\build\bin\NSCC.exe --bench        # 吞吐压测
+.\build\bin\NSCC.exe --mcp          # MCP stdio 模式，通常由 AI 客户端启动
 ```
 
-`build.ps1` 会自动运行核心自测与 GUI 主题冒烟测试；`--ui-smoke`
+`build.ps1` 会自动运行核心自测、GUI 主题冒烟测试与 MCP 协议冒烟测试；`--ui-smoke`
 会短暂占用当前选中的真实串口，仅用于手工稳定性验证，不建议在串口被其他程序占用时运行。
 
 当前实测（本机，Release x64）：
 
 | 项目 | 结果 |
 |---|---|
-| 核心自测 | 94 项全部通过 |
+| 核心自测 | 106 项全部通过 |
 | 十六进制格式化+解析 4096 字节 | 0.130 ms/次，约 30 MB/s |
 | CRC16/MODBUS 4096 字节 | 约 93 MB/s |
 | 空闲内存 | 约 96 MB |
@@ -164,7 +206,7 @@
 
 ## 相对原版的关键改进
 
-| 项目 | 原版 1.x | 本版 2.0 |
+| 项目 | 原版 1.x | 本版 NSCC |
 |---|---|---|
 | 接收线程 → 界面 | `PostMessage` 传裸指针，缓冲区被复用 | 队列聚合 + 批量刷新，无跨线程指针 |
 | 关串口 | 自旋等待、界面可能卡死 | `SetEvent` + `CancelIoEx` + 限时等待 |
@@ -177,7 +219,7 @@
 
 ## 已知限制
 
-- **未在真实串口硬件上验证**：核心逻辑有自测覆盖，但收发链路需插设备或装 com0com 虚拟串口对做一次自环验收。
+- 已在 COM3 的真实设备上完成打开、发送、接收、游标读取和请求/应答匹配验收；其他串口设备的驱动差异仍建议在使用现场复核。
 - 旧 `.pcf` 是 RTF，本版只做尽力文本提取，格式控制会丢失。
 - ASCII 显示模式下不可打印字节统一显示为 `.`（原版会原样输出并可能截断在 0x00）。
 - 空闲内存约 96 MB，高于原 MFC 版的约 25 MB；这是 Qt 运行时 + 有界日志缓冲的代价。
@@ -185,8 +227,9 @@
 ## 目录
 
 ```
-src/core/   无界面依赖：串口、校验和、十六进制、参数映射、配置、自测
-src/ui/     主窗口、日志视图、发报窗、对话框、深色主题
+src/core/       无界面依赖：串口、校验和、十六进制、参数映射、配置、自测
+src/automation/ MCP、命名管道、AI 会话授权与串口测试工具
+src/ui/         主窗口、日志视图、发报窗、对话框、深色主题
 selftest/   控制台自测入口
 build/      构建产物与工具链脚本（git 忽略）
 out/        便携包输出（git 忽略）
