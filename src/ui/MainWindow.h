@@ -235,6 +235,7 @@ private:
     int m_cycleLine = 0;
     int m_pendingTriggerRule = -1;
     int m_pendingTriggerPort = -1;
+    QToolButton* m_refreshPortsButton = nullptr;
     int m_curCom = -1; // -1 = 未选择（没有检测到可用串口）
     int m_paneHeight = 150;
     qint64 m_rxBytes = 0;

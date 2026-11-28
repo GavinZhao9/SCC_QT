@@ -222,6 +222,18 @@ QMenu::indicator {
     max-width: 1px;
     margin: 5px 4px;
 }
+QToolButton#refreshPorts {
+    background: transparent;
+    border: none;
+    border-radius: 4px;
+    padding: 0;
+}
+QToolButton#refreshPorts:hover {
+    background: @BgFieldHover@;
+}
+QToolButton#refreshPorts:pressed {
+    background: @BgFieldPressed@;
+}
 #configBar QComboBox {
     background-color: @BgField@;
     border: 1px solid @BorderInput@;

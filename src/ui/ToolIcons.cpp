@@ -129,6 +129,22 @@ QPixmap render(Id id, int size, const QColor& color, bool enabled)
         p.drawLine(QPointF(x + 1.7, up ? y1 + 2.0 : y1 - 2.0), QPointF(x, y1));
         break;
     }
+    case Refresh: {
+        // 环形箭头：加粗圆弧 + 实心箭头，保证 16px 下仍能读出"刷新"
+        QPen arc(ink, 2.0, Qt::SolidLine, Qt::RoundCap);
+        p.setPen(arc);
+        p.setBrush(Qt::NoBrush);
+        p.drawArc(QRectF(3.0, 3.4, 10.0, 10.0), 40 * 16, 255 * 16);
+        p.setPen(Qt::NoPen);
+        p.setBrush(ink);
+        QPainterPath head;
+        head.moveTo(11.6, 1.2);
+        head.lineTo(14.4, 5.4);
+        head.lineTo(9.4, 5.6);
+        head.closeSubpath();
+        p.drawPath(head);
+        break;
+    }
     case AdvancePlaceholder:
     default: {
         p.drawRoundedRect(QRectF(3.0, 3.5, 10.0, 9.0), 1.2, 1.2);

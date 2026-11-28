@@ -22,6 +22,7 @@ enum Id {
     Trigger,
     AscRecv,
     AscSend,
+    Refresh,
     AdvancePlaceholder
 };
 

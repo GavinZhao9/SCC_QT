@@ -131,6 +131,7 @@ const Entry kTable[] = {
      "No serial port detected. Plug in a device and press F7."},
     {"检测到 %1 个串口：%2（F7 刷新）", "%1 port(s) detected: %2 (F7 to refresh)"},
     {"未检测到可用串口，按 F7 刷新", "No serial port detected. Press F7 to refresh."},
+    {"刷新串口列表 (F7)", "Refresh port list (F7)"},
 
     // 状态栏
     {"就绪", "Ready"},

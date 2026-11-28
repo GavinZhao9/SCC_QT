@@ -761,7 +761,20 @@ void MainWindow::buildConfigBar()
         layout->addWidget(box);
     };
 
+    // 刷新按钮：紧贴串口下拉框右侧，插拔设备后点一下即可重新枚举
+    m_refreshPortsButton = new QToolButton(m_configBar);
+    m_refreshPortsButton->setObjectName(QStringLiteral("refreshPorts"));
+    m_refreshPortsButton->setFixedSize(22, 22);
+    m_refreshPortsButton->setIconSize(QSize(16, 16));
+    m_refreshPortsButton->setCursor(Qt::PointingHandCursor);
+    m_refreshPortsButton->setToolTip(T("刷新串口列表 (F7)"));
+    m_refreshPortsButton->setIcon(toolicons::icon(
+        toolicons::Refresh, theme::ThemeManager::instance().color(theme::TextSecondary)));
+    connect(m_refreshPortsButton, &QToolButton::clicked, this, &MainWindow::onRefreshPorts);
+
     addField(m_portBox);
+    layout->addSpacing(2);
+    layout->addWidget(m_refreshPortsButton);
     addField(m_baudBox);
     addGroupGap();
     addField(m_parityBox);
@@ -1041,6 +1054,8 @@ void MainWindow::refreshToolIcons()
         m_asciiRecvAction->setIcon(toolicons::icon(toolicons::AscRecv, ink));
     if (m_asciiSendAction != nullptr)
         m_asciiSendAction->setIcon(toolicons::icon(toolicons::AscSend, ink));
+    if (m_refreshPortsButton != nullptr)
+        m_refreshPortsButton->setIcon(toolicons::icon(toolicons::Refresh, ink));
     m_log->refreshPlaceholderTheme();
     if (m_send != nullptr)
         m_send->refreshPlaceholderTheme();
