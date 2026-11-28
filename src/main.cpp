@@ -1,12 +1,17 @@
 #include <QApplication>
+#include <QAction>
 #include <QByteArray>
+#include <QComboBox>
 #include <QDebug>
 #include <QFont>
 #include <QGuiApplication>
+#include <QMenu>
 #include <QMutex>
+#include <QSpinBox>
 #include <QStandardPaths>
 #include <QString>
 #include <QTimer>
+#include <QToolButton>
 
 #include <cstdio>
 #include <cstring>
@@ -35,6 +40,21 @@ void smokeLogHandler(QtMsgType, const QMessageLogContext&, const QString& messag
         file.write("\n");
         file.flush();
     }
+}
+
+QAction* cycleActionFor(QWidget* root)
+{
+    if (root == nullptr)
+        return nullptr;
+    for (QToolButton* button : root->findChildren<QToolButton*>()) {
+        QAction* action = button->defaultAction();
+        if (action != nullptr
+            && (action->toolTip().contains(QStringLiteral("循环"))
+                || action->toolTip().contains(QStringLiteral("Cyclic")))) {
+            return action;
+        }
+    }
+    return nullptr;
 }
 
 // WIN32 子系统的程序没有 stdout。--selftest/--bench 时统一把结果写到
@@ -130,11 +150,41 @@ int main(int argc, char** argv)
         QTimer::singleShot(600, &window, [&window] {
             if (scc::SerialManager::presentPorts().isEmpty())
                 return;
-            qInfo("smoke: send frame");
+            qInfo("smoke: start cyclic send");
             if (auto* send = window.findChild<scc::SendPane*>(QStringLiteral("sendPane"))) {
                 send->setPlainText(QStringLiteral("01 03 00 00 00 01 84 0A"));
-                QMetaObject::invokeMethod(&window, "onSendCurrentLine");
             }
+            if (auto* interval =
+                    window.findChild<QSpinBox*>(QStringLiteral("sendUtilitySpin"))) {
+                interval->setValue(200);
+            }
+            if (auto* mode =
+                    window.findChild<QComboBox*>(QStringLiteral("sendUtilityCombo"))) {
+                mode->setCurrentIndex(0);
+            }
+            QAction* cycleAction = cycleActionFor(&window);
+            if (cycleAction == nullptr) {
+                qCritical("smoke: cycle action not found");
+                QCoreApplication::exit(2);
+            } else {
+                cycleAction->setChecked(true);
+            }
+        });
+        QTimer::singleShot(1400, &window, [&window] {
+            if (scc::SerialManager::presentPorts().isEmpty())
+                return;
+            QAction* cycleAction = cycleActionFor(&window);
+            const bool checked = cycleAction != nullptr && cycleAction->isChecked();
+            if (!checked) {
+                qCritical("smoke: cyclic send stopped unexpectedly");
+                QCoreApplication::exit(2);
+            } else {
+                qInfo("smoke: cyclic send still running");
+            }
+        });
+        QTimer::singleShot(1600, &window, [&window] {
+            if (QAction* cycleAction = cycleActionFor(&window))
+                cycleAction->setChecked(false);
         });
         QTimer::singleShot(1000, [] {
             qInfo("smoke: set light");
@@ -148,14 +198,64 @@ int main(int argc, char** argv)
             qInfo("smoke: language en");
             QMetaObject::invokeMethod(&window, "onLanguageAction", Q_ARG(int, 1));
         });
+        QTimer::singleShot(1700, &window, [&window] {
+            if (scc::SerialManager::presentPorts().isEmpty())
+                return;
+            qInfo("smoke: start multi-line cycle with empty line");
+            if (auto* send = window.findChild<scc::SendPane*>(QStringLiteral("sendPane")))
+                send->setPlainText(QStringLiteral("01 03 00 00 00 01 84 0A\n"));
+            if (auto* mode =
+                    window.findChild<QComboBox*>(QStringLiteral("sendUtilityCombo")))
+                mode->setCurrentIndex(1);
+            if (QAction* cycleAction = cycleActionFor(&window))
+                cycleAction->setChecked(true);
+        });
         QTimer::singleShot(2200, &window, [&window, restoreLanguage] {
             qInfo("smoke: language restore");
             QMetaObject::invokeMethod(&window, "onLanguageAction",
                                       Q_ARG(int, restoreLanguage));
         });
+        QTimer::singleShot(2400, &window, [&window] {
+            if (scc::SerialManager::presentPorts().isEmpty())
+                return;
+            QAction* cycleAction = cycleActionFor(&window);
+            if (cycleAction == nullptr || !cycleAction->isChecked()) {
+                qCritical("smoke: multi-line cycle stopped on empty line");
+                QCoreApplication::exit(2);
+            } else {
+                qInfo("smoke: multi-line cycle still running");
+            }
+        });
+        QTimer::singleShot(2500, &window, [&window] {
+            if (QAction* cycleAction = cycleActionFor(&window))
+                cycleAction->setChecked(false);
+        });
         QTimer::singleShot(2600, [] {
             qInfo("smoke: set light again");
             scc::theme::ThemeManager::instance().setMode(scc::theme::Mode::Light, false);
+        });
+        QTimer::singleShot(2700, &window, [&window] {
+            bool found = false;
+            for (QToolButton* button : window.findChildren<QToolButton*>()) {
+                if (button->menu() != nullptr && !button->menu()->actions().isEmpty()) {
+                    found = true;
+                    break;
+                }
+            }
+            if (!found) {
+                qCritical("smoke: checksum menu not attached");
+                QCoreApplication::exit(2);
+            } else {
+                qInfo("smoke: checksum menu ready");
+            }
+        });
+        QTimer::singleShot(3000, &window, [&window] {
+            if (auto* mode =
+                    window.findChild<QComboBox*>(QStringLiteral("sendUtilityCombo")))
+                mode->setCurrentIndex(0);
+            if (auto* interval =
+                    window.findChild<QSpinBox*>(QStringLiteral("sendUtilitySpin")))
+                interval->setValue(1000);
         });
         QTimer::singleShot(3200, &app, [] {
             qInfo("smoke: quit");

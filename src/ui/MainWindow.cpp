@@ -26,7 +26,6 @@
 #include <QFileInfo>
 #include <QFrame>
 #include <QGuiApplication>
-#include <QGridLayout>
 #include <QHBoxLayout>
 #include <QInputDialog>
 #include <QKeySequence>
@@ -37,9 +36,9 @@
 #include <QPrintDialog>
 #include <QPrintPreviewDialog>
 #include <QPrinter>
-#include <QPushButton>
 #include <QScreen>
 #include <QSignalBlocker>
+#include <QSpinBox>
 #include <QSplitter>
 #include <QStatusBar>
 #include <QStyle>
@@ -318,6 +317,51 @@ void MainWindow::buildUi()
     headerLayout->addWidget(m_sendMetrics);
     headerLayout->addStretch(1);
 
+    auto* modeLabel = new QLabel(T("模式"), m_sendHeader);
+    modeLabel->setObjectName(QStringLiteral("sendUtilityLabel"));
+    modeLabel->setProperty("sourceText", QStringLiteral("模式"));
+    headerLayout->addWidget(modeLabel);
+    m_sendModeBox = new QComboBox(m_sendHeader);
+    m_sendModeBox->setObjectName(QStringLiteral("sendUtilityCombo"));
+    m_sendModeBox->addItem(T("单行循环"), 0);
+    m_sendModeBox->addItem(T("多行循环"), 1);
+    m_sendModeBox->setToolTip(T("循环发送模式"));
+    m_sendModeBox->setMinimumWidth(86);
+    headerLayout->addWidget(m_sendModeBox);
+
+    auto* intervalLabel = new QLabel(T("间隔"), m_sendHeader);
+    intervalLabel->setObjectName(QStringLiteral("sendUtilityLabel"));
+    intervalLabel->setProperty("sourceText", QStringLiteral("间隔"));
+    headerLayout->addWidget(intervalLabel);
+    m_sendIntervalBox = new QSpinBox(m_sendHeader);
+    m_sendIntervalBox->setObjectName(QStringLiteral("sendUtilitySpin"));
+    m_sendIntervalBox->setRange(20, 108000000);
+    m_sendIntervalBox->setSingleStep(100);
+    m_sendIntervalBox->setSuffix(QStringLiteral(" ms"));
+    m_sendIntervalBox->setKeyboardTracking(false);
+    m_sendIntervalBox->setFixedWidth(94);
+    m_sendIntervalBox->setToolTip(T("循环发送间隔"));
+    headerLayout->addWidget(m_sendIntervalBox);
+
+    m_sendAdvancedButton = new QToolButton(m_sendHeader);
+    m_sendAdvancedButton->setObjectName(QStringLiteral("sendUtilityButton"));
+    m_sendAdvancedButton->setText(T("高级"));
+    m_sendAdvancedButton->setToolButtonStyle(Qt::ToolButtonTextOnly);
+    m_sendAdvancedButton->setToolTip(T("高级发送设置 (F6)"));
+    m_sendAdvancedButton->setCursor(Qt::PointingHandCursor);
+    connect(m_sendAdvancedButton, &QToolButton::clicked, this,
+            &MainWindow::onShowSendSettings);
+    headerLayout->addWidget(m_sendAdvancedButton);
+
+    m_sendChecksumButton = new QToolButton(m_sendHeader);
+    m_sendChecksumButton->setObjectName(QStringLiteral("sendUtilityButton"));
+    m_sendChecksumButton->setText(T("校验和"));
+    m_sendChecksumButton->setToolButtonStyle(Qt::ToolButtonTextOnly);
+    m_sendChecksumButton->setPopupMode(QToolButton::InstantPopup);
+    m_sendChecksumButton->setToolTip(T("添加校验"));
+    m_sendChecksumButton->setCursor(Qt::PointingHandCursor);
+    headerLayout->addWidget(m_sendChecksumButton);
+
     m_paneCollapse = new QToolButton(m_sendHeader);
     m_paneCollapse->setObjectName(QStringLiteral("paneButton"));
     m_paneCollapse->setIconSize(QSize(20, 20));
@@ -387,6 +431,8 @@ void MainWindow::showEvent(QShowEvent* event)
             loadPortConfig(m_curCom);
             updateUiState();
             updateStatus();
+            if (m_send != nullptr)
+                m_send->setFocus(Qt::OtherFocusReason);
         });
     }
 }
@@ -396,9 +442,16 @@ void MainWindow::changeEvent(QEvent* event)
     if (event->type() == QEvent::WindowStateChange && m_titleBar)
         m_titleBar->setMaximized(isMaximized());
     // 切回窗口时重新探测串口（插拔 USB 转串口后无需手动刷新）
-    if (event->type() == QEvent::ActivationChange && isActiveWindow()
-        && m_portBox != nullptr && !m_serial.isOpen(m_curCom)) {
-        refreshComboPorts();
+    if (event->type() == QEvent::ActivationChange && isActiveWindow()) {
+        if (!m_initialFocusDone) {
+            m_initialFocusDone = true;
+            QTimer::singleShot(0, this, [this] {
+                if (m_send != nullptr)
+                    m_send->setFocus(Qt::OtherFocusReason);
+            });
+        }
+        if (m_portBox != nullptr && !m_serial.isOpen(m_curCom))
+            refreshComboPorts();
     }
     QMainWindow::changeEvent(event);
 }
@@ -631,6 +684,7 @@ void MainWindow::buildMenus()
 
     // ---- 添加校验 ----
     QMenu* csMenu = m_menuBar->addMenu(QStringLiteral("添加校验(&P)"));
+    m_sendChecksumMenu = new QMenu(this);
     const struct {
         int mode;
         const char* name;
@@ -644,15 +698,21 @@ void MainWindow::buildMenus()
         {checksum::AnsiCrc16, "ANSI标准16位CRC(&A)", nullptr},
     };
     for (const auto& c : checks) {
-        QAction* action = csMenu->addAction(QString::fromUtf8(c.name));
+        auto* action = new QAction(QString::fromUtf8(c.name), this);
         if (c.shortcut != nullptr)
             action->setShortcut(QKeySequence(QString::fromLatin1(c.shortcut)));
         connect(action, &QAction::triggered, this,
                 [this, mode = c.mode] { onChecksumTriggered(mode); });
+        csMenu->addAction(action);
+        m_sendChecksumMenu->addAction(action);
     }
-    QAction* cdt = csMenu->addAction(QStringLiteral("CDT规约CRC(&T)"));
+    auto* cdt = new QAction(QStringLiteral("CDT规约CRC(&T)"), this);
     cdt->setEnabled(false);
     cdt->setToolTip(QStringLiteral("原版未实现此校验，保留菜单项占位"));
+    csMenu->addAction(cdt);
+    m_sendChecksumMenu->addAction(cdt);
+    if (m_sendChecksumButton != nullptr)
+        m_sendChecksumButton->setMenu(m_sendChecksumMenu);
 
     // ---- 窗口 ----
     QMenu* windowMenu = m_menuBar->addMenu(QStringLiteral("窗口(&W)"));
@@ -761,7 +821,6 @@ void MainWindow::buildActionRail()
     m_asciiSendAction->setIcon(toolicons::icon(toolicons::AscSend, ink));
     m_asciiSendAction->setToolTip(QStringLiteral("ASCII 模式发送"));
 
-    addRailButton(m_saveAction);
     addRailButton(m_paneAction);
     addSeparator();
     addRailButton(m_openAction);
@@ -776,6 +835,8 @@ void MainWindow::buildActionRail()
     addRailButton(m_asciiRecvAction);
     addRailButton(m_asciiSendAction);
     layout->addStretch(1);
+    addSeparator();
+    addRailButton(m_saveAction);
 }
 
 void MainWindow::buildConfigBar()
@@ -790,15 +851,12 @@ void MainWindow::buildConfigBar()
     m_dataBox = new PopupDownComboBox(m_configBar);
     m_stopBox = new PopupDownComboBox(m_configBar);
     m_rtoBox = new PopupDownComboBox(m_configBar);
-    m_flowBox = new PopupDownComboBox(m_configBar);
 
     m_baudBox->addItems(params::baudNames());
     m_parityBox->addItems(params::parityNames());
     m_dataBox->addItems(params::dataBitsNames());
     m_stopBox->addItems(params::stopBitsNames());
 
-    // 流控在参数行第 7 位，固定窄宽；RTO 只显示数值（与原版一致）
-    m_flowBox->addItems(params::flowNames());
     for (int i = 0; i < params::rtoCount(); ++i)
         m_rtoBox->addItem(QString::number(params::rtoFromIndex(i)));
 
@@ -818,7 +876,6 @@ void MainWindow::buildConfigBar()
         {m_dataBox, 62, "数据位"},
         {m_stopBox, 62, "停止位"},
         {m_rtoBox, 70, "读间隔超时 RTO(ms)"},
-        {m_flowBox, 84, "流控（暂不可改，保留兼容）"},
     };
     for (const auto& s : sizing) {
         s.box->setFixedWidth(s.width);
@@ -856,12 +913,6 @@ void MainWindow::buildConfigBar()
         toolicons::Refresh, theme::ThemeManager::instance().color(theme::TextSecondary)));
     connect(m_refreshPortsButton, &QToolButton::clicked, this, &MainWindow::onRefreshPorts);
 
-    m_openButton = new QPushButton(QStringLiteral("打开串口"), m_configBar);
-    m_openButton->setObjectName(QStringLiteral("openPortButton"));
-    m_openButton->setCursor(Qt::PointingHandCursor);
-    m_openButton->setToolTip(QStringLiteral("打开串口 (F5)"));
-    connect(m_openButton, &QPushButton::clicked, m_openAction, &QAction::trigger);
-
     addLabel("串口");
     layout->addWidget(m_portBox);
     layout->addWidget(m_refreshPortsButton);
@@ -872,9 +923,7 @@ void MainWindow::buildConfigBar()
     addField("停止位", m_stopBox);
     addSeparator();
     addField("RTO", m_rtoBox);
-    addField("流控", m_flowBox);
     layout->addStretch(1);
-    layout->addWidget(m_openButton);
 }
 
 void MainWindow::buildStatusBar()
@@ -922,6 +971,12 @@ void MainWindow::connectSignals()
     connect(m_send, &SendPane::cursorInfoChanged, this, &MainWindow::onCursorInfo);
     connect(m_send, &SendPane::sendRequested, this, &MainWindow::onSendCurrentLine);
     connect(m_send, &SendPane::validationFailed, this, &MainWindow::onValidationFailed);
+    connect(m_sendModeBox, QOverload<int>::of(&QComboBox::currentIndexChanged), this,
+            &MainWindow::onQuickSendModeChanged);
+    connect(m_sendIntervalBox, QOverload<int>::of(&QSpinBox::valueChanged), this,
+            &MainWindow::onQuickSendIntervalChanged);
+    connect(m_sendIntervalBox, &QSpinBox::editingFinished, this,
+            &MainWindow::onQuickSendIntervalCommitted);
     connect(m_cycleTimer, &QTimer::timeout, this, &MainWindow::onCycleTimeout);
     connect(m_triggerTimer, &QTimer::timeout, this, &MainWindow::onTriggerTimeout);
     connect(m_autoSaveTimer, &QTimer::timeout, this, &MainWindow::onAutoSaveTimeout);
@@ -1068,7 +1123,6 @@ void MainWindow::retranslate()
         {m_dataBox, "数据位"},
         {m_stopBox, "停止位"},
         {m_rtoBox, "读间隔超时 RTO(ms)"},
-        {m_flowBox, "流控（暂不可改，保留兼容）"},
     };
     for (const TooltipTarget& target : tips) {
         if (target.widget != nullptr)
@@ -1080,10 +1134,23 @@ void MainWindow::retranslate()
         if (source.isValid())
             label->setText(T(source.toString().toUtf8().constData()));
     }
-    if (m_openButton != nullptr) {
-        const bool open = m_serial.isOpen(m_curCom);
-        m_openButton->setText(open ? T("关闭串口") : T("打开串口"));
-        m_openButton->setToolTip(open ? T("关闭串口 (F5)") : T("打开串口 (F5)"));
+    if (m_sendModeBox != nullptr) {
+        const QSignalBlocker blocker(m_sendModeBox);
+        const int index = m_sendModeBox->currentIndex();
+        m_sendModeBox->setItemText(0, T("单行循环"));
+        m_sendModeBox->setItemText(1, T("多行循环"));
+        m_sendModeBox->setCurrentIndex(index);
+        m_sendModeBox->setToolTip(T("循环发送模式"));
+    }
+    if (m_sendIntervalBox != nullptr)
+        m_sendIntervalBox->setToolTip(T("循环发送间隔"));
+    if (m_sendAdvancedButton != nullptr) {
+        m_sendAdvancedButton->setText(T("高级"));
+        m_sendAdvancedButton->setToolTip(T("高级发送设置 (F6)"));
+    }
+    if (m_sendChecksumButton != nullptr) {
+        m_sendChecksumButton->setText(T("校验和"));
+        m_sendChecksumButton->setToolTip(T("添加校验"));
     }
     for (QToolButton* button : m_railButtons) {
         if (button != nullptr && button->defaultAction() != nullptr) {
@@ -1112,8 +1179,7 @@ void MainWindow::retranslate()
 
     // 下拉项：首次记录源文本，之后永远按源查表（否则英文会被当作源）
     static QHash<QComboBox*, QStringList> comboSources;
-    QComboBox* const comboList[] = {m_baudBox,     m_parityBox, m_dataBox,
-                                    m_stopBox,     m_rtoBox,    m_flowBox};
+    QComboBox* const comboList[] = {m_baudBox, m_parityBox, m_dataBox, m_stopBox, m_rtoBox};
     for (QComboBox* box : comboList) {
         if (box == nullptr)
             continue;
@@ -1163,10 +1229,6 @@ void MainWindow::refreshToolIcons()
         const bool checked = action->isCheckable() && action->isChecked();
         QColor color = checked ? accent : ink;
         toolicons::Style style = checked ? toolicons::Filled : toolicons::Outline;
-        if (action == m_openAction && portOpen) {
-            color = accent;
-            style = toolicons::Filled;
-        }
         action->setIcon(toolicons::icon(id, color, true, style));
     };
 
@@ -1182,7 +1244,12 @@ void MainWindow::refreshToolIcons()
 
     actionIcon(m_saveAction, toolicons::Save);
     actionIcon(m_paneAction, toolicons::Pane);
-    actionIcon(m_openAction, toolicons::Play);
+    if (m_openAction != nullptr) {
+        const QColor color = portOpen ? tm.color(theme::DangerFill) : ink;
+        m_openAction->setIcon(toolicons::icon(
+            portOpen ? toolicons::StopSquare : toolicons::Play, color, true,
+            toolicons::Filled));
+    }
     actionIcon(m_pauseAction, toolicons::Pause);
     actionIcon(m_clearAction, toolicons::Clear);
     actionIcon(m_filterAction, toolicons::Filter);
@@ -1263,6 +1330,7 @@ void MainWindow::loadSettings()
         }
         m_sendSettings.rules[i] = rule;
     }
+    syncSendQuickControls();
 
     m_filter.enabled = settings::getInt(QStringLiteral("Settings/Filter/Enabled"), 0) != 0;
     m_filter.onlyCurrentPort =
@@ -1446,8 +1514,6 @@ void MainWindow::loadPortConfig(int comNo)
     m_dataBox->setCurrentIndex(params::indexFromDataBits(cfg.dataBits));
     m_stopBox->setCurrentIndex(params::indexFromStopBits(cfg.stopBits));
     m_rtoBox->setCurrentIndex(params::rtoIndex(cfg.readIntervalTimeout));
-    if (cfg.flowCtrl >= 0 && cfg.flowCtrl < params::flowCount())
-        m_flowBox->setCurrentIndex(cfg.flowCtrl);
 }
 
 void MainWindow::storePortConfig(int comNo)
@@ -1466,7 +1532,7 @@ PortConfig MainWindow::currentPortConfigFromUi() const
     cfg.parity = m_parityBox->currentIndex();
     cfg.dataBits = params::dataBitsFromIndex(m_dataBox->currentIndex());
     cfg.stopBits = params::stopBitsFromIndex(m_stopBox->currentIndex());
-    cfg.flowCtrl = m_flowBox->currentIndex();
+    cfg.flowCtrl = 0;
     cfg.readIntervalTimeout = params::rtoFromIndex(m_rtoBox->currentIndex());
     return cfg;
 }
@@ -1542,19 +1608,14 @@ void MainWindow::updateUiState()
     m_openAction->setText(open ? T("关闭串口(&O)") : T("打开串口(&O)"));
     const theme::ThemeManager& tm = theme::ThemeManager::instance();
     m_openAction->setIcon(toolicons::icon(
-        toolicons::Play, tm.color(open ? theme::Accent : theme::TextSecondary), true,
-        open ? toolicons::Filled : toolicons::Outline));
+        open ? toolicons::StopSquare : toolicons::Play,
+        tm.color(open ? theme::DangerFill : theme::TextSecondary), true,
+        toolicons::Filled));
     m_openAction->setEnabled(open || hasPort);
     const QString openTip =
         open ? T("关闭串口 (F5)")
              : (hasPort ? T("打开串口 (F5)") : T("未检测到可用串口，按 F7 刷新"));
     m_openAction->setToolTip(openTip);
-    if (m_openButton != nullptr) {
-        m_openButton->setText(open ? T("关闭串口") : T("打开串口"));
-        m_openButton->setEnabled(open || hasPort);
-        m_openButton->setToolTip(openTip);
-    }
-
     m_sendLineAction->setEnabled(open);
     m_defaultParamsAction->setEnabled(!open && hasPort);
 
@@ -1565,7 +1626,6 @@ void MainWindow::updateUiState()
     m_dataBox->setEnabled(editable);
     m_stopBox->setEnabled(editable);
     m_rtoBox->setEnabled(editable);
-    m_flowBox->setEnabled(false); // 与原版一致：流控项恒不可改
 }
 
 void MainWindow::updateStatus()
@@ -1696,7 +1756,6 @@ void MainWindow::onDefaultParams()
     m_dataBox->setCurrentIndex(params::indexFromDataBits(8));
     m_stopBox->setCurrentIndex(0);
     m_rtoBox->setCurrentIndex(0);
-    m_flowBox->setCurrentIndex(0);
 }
 
 void MainWindow::onPortOpened(int comNo)
@@ -1895,6 +1954,75 @@ void MainWindow::onSendCurrentLine()
     sendLine(m_curCom, -1);
 }
 
+void MainWindow::syncSendQuickControls()
+{
+    if (m_sendModeBox != nullptr) {
+        const QSignalBlocker blocker(m_sendModeBox);
+        m_sendModeBox->setCurrentIndex(m_sendSettings.mode == 1 ? 1 : 0);
+    }
+    if (m_sendIntervalBox != nullptr) {
+        const QSignalBlocker blocker(m_sendIntervalBox);
+        m_sendIntervalBox->setValue(qMax(20, m_sendSettings.intervalMs));
+    }
+}
+
+void MainWindow::onQuickSendModeChanged(int index)
+{
+    m_sendSettings.mode = (index == 1) ? 1 : 0;
+    m_cycleLine = qMax(0, m_sendSettings.startLine - 1);
+    if (m_cycleAction != nullptr && m_cycleAction->isChecked())
+        m_cycleTimer->start(qMax(20, m_sendSettings.intervalMs));
+    saveSettings();
+}
+
+void MainWindow::onQuickSendIntervalChanged(int value)
+{
+    m_sendSettings.intervalMs = qMax(20, value);
+    if (m_cycleAction != nullptr && m_cycleAction->isChecked())
+        m_cycleTimer->start(qMax(20, m_sendSettings.intervalMs));
+}
+
+void MainWindow::onQuickSendIntervalCommitted()
+{
+    saveSettings();
+}
+
+bool MainWindow::resolveCycleLine(int* line)
+{
+    if (line == nullptr || m_send == nullptr)
+        return false;
+
+    if (m_sendSettings.mode == 0) {
+        const int index = (m_sendSettings.whichLine == 1)
+                              ? m_sendSettings.singleLine - 1
+                              : m_send->textCursor().blockNumber();
+        *line = index;
+        return !sendPaneLine(index).trimmed().isEmpty();
+    }
+
+    const int maxBlock = m_send->document()->blockCount() - 1;
+    if (maxBlock < 0)
+        return false;
+    const int start = qMax(0, m_sendSettings.startLine - 1);
+    if (start > maxBlock)
+        return false;
+    const int end = qMin(maxBlock, qMax(start, m_sendSettings.endLine - 1));
+    int candidate = m_cycleLine;
+    if (candidate < start || candidate > end)
+        candidate = start;
+
+    const int count = end - start + 1;
+    for (int i = 0; i < count; ++i) {
+        if (!sendPaneLine(candidate).trimmed().isEmpty()) {
+            *line = candidate;
+            m_cycleLine = (candidate >= end) ? start : candidate + 1;
+            return true;
+        }
+        candidate = (candidate >= end) ? start : candidate + 1;
+    }
+    return false;
+}
+
 void MainWindow::onToggleCycle(bool on)
 {
     if (on) {
@@ -1913,14 +2041,13 @@ void MainWindow::onToggleCycle(bool on)
 void MainWindow::onCycleTimeout()
 {
     int line = -1;
-    if (m_sendSettings.mode == 0) {
-        line = (m_sendSettings.whichLine == 1) ? m_sendSettings.singleLine - 1
-                                               : m_send->textCursor().blockNumber();
-    } else {
-        line = m_cycleLine;
-        ++m_cycleLine;
-        if (m_cycleLine > m_sendSettings.endLine - 1 || m_cycleLine < 0)
-            m_cycleLine = qMax(0, m_sendSettings.startLine - 1);
+    if (!resolveCycleLine(&line)) {
+        m_cycleTimer->stop();
+        m_cycleAction->setChecked(false);
+        m_stateChip->setText(
+            m_sendSettings.mode == 0 ? T("当前行没有报文，循环已停止")
+                                     : T("循环范围内没有可发送报文"));
+        return;
     }
 
     if (!sendLine(m_curCom, line)) {
@@ -2124,6 +2251,8 @@ void MainWindow::onShowSendSettings()
     if (dlg.exec() != QDialog::Accepted)
         return;
     m_sendSettings = dlg.settings();
+    syncSendQuickControls();
+    m_cycleLine = qMax(0, m_sendSettings.startLine - 1);
     if (m_cycleAction->isChecked())
         m_cycleTimer->start(qMax(20, m_sendSettings.intervalMs));
     saveSettings();

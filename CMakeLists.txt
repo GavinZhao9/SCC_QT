@@ -96,7 +96,9 @@ if(SCC_BUILD_GUI)
     # -----------------------------------------------------------------------
     add_executable(scc_uitest
         selftest/ui_main.cpp
+        src/ui/Dialogs.cpp
         src/ui/LogView.cpp
+        src/ui/MessageDialog.cpp
         src/ui/SendPane.cpp
         src/ui/Theme.cpp
         src/ui/ToolIcons.cpp

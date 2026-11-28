@@ -1,5 +1,6 @@
 #include "Dialogs.h"
 
+#include <QButtonGroup>
 #include <QCheckBox>
 #include <QComboBox>
 #include <QDialogButtonBox>
@@ -67,11 +68,23 @@ SendSettingsDialog::SendSettingsDialog(const SendSettings& settings, QWidget* pa
 
     m_modeSingle = new QRadioButton(T("循环发送单行"), this);
     m_modeMulti = new QRadioButton(T("循环发送多行"), this);
-    m_modeSingle->setChecked(m_settings.mode == 0);
-    m_modeMulti->setChecked(m_settings.mode != 0);
 
     m_lineCurrent = new QRadioButton(T("当前行"), this);
     m_lineFixed = new QRadioButton(T("指定行"), this);
+    for (QRadioButton* button : {m_modeSingle, m_modeMulti, m_lineCurrent, m_lineFixed})
+        button->setAutoExclusive(false);
+
+    m_modeGroup = new QButtonGroup(this);
+    m_modeGroup->setExclusive(true);
+    m_modeGroup->addButton(m_modeSingle, 0);
+    m_modeGroup->addButton(m_modeMulti, 1);
+    m_lineGroup = new QButtonGroup(this);
+    m_lineGroup->setExclusive(true);
+    m_lineGroup->addButton(m_lineCurrent, 0);
+    m_lineGroup->addButton(m_lineFixed, 1);
+
+    m_modeSingle->setChecked(m_settings.mode == 0);
+    m_modeMulti->setChecked(m_settings.mode != 0);
     m_lineCurrent->setChecked(m_settings.whichLine == 0);
     m_lineFixed->setChecked(m_settings.whichLine != 0);
 
@@ -148,6 +161,9 @@ SendSettingsDialog::SendSettingsDialog(const SendSettings& settings, QWidget* pa
     layout->addWidget(buttons);
 
     connect(m_modeSingle, &QRadioButton::toggled, this, &SendSettingsDialog::updateEnabledState);
+    connect(m_modeMulti, &QRadioButton::toggled, this, &SendSettingsDialog::updateEnabledState);
+    connect(m_lineCurrent, &QRadioButton::toggled, this, &SendSettingsDialog::updateEnabledState);
+    connect(m_lineFixed, &QRadioButton::toggled, this, &SendSettingsDialog::updateEnabledState);
     updateEnabledState();
 }
 
@@ -170,8 +186,8 @@ void SendSettingsDialog::onAccept()
 {
     SendSettings s;
     s.intervalMs = m_interval->value();
-    s.mode = m_modeSingle->isChecked() ? 0 : 1;
-    s.whichLine = m_lineCurrent->isChecked() ? 0 : 1;
+    s.mode = m_modeGroup->checkedId() == 1 ? 1 : 0;
+    s.whichLine = m_lineGroup->checkedId() == 1 ? 1 : 0;
     s.singleLine = m_singleLine->value();
     s.startLine = m_startLine->value();
     s.endLine = m_endLine->value();

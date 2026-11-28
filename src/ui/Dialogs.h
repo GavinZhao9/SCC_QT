@@ -5,6 +5,7 @@
 #include <QVector>
 
 class QCheckBox;
+class QButtonGroup;
 class QComboBox;
 class QLineEdit;
 class QRadioButton;
@@ -83,6 +84,8 @@ private slots:
 
 private:
     SendSettings m_settings;
+    QButtonGroup* m_modeGroup = nullptr;
+    QButtonGroup* m_lineGroup = nullptr;
 
     QSpinBox* m_interval = nullptr;
     QRadioButton* m_modeSingle = nullptr;

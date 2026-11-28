@@ -49,7 +49,7 @@ LogView::LogView(QWidget* parent)
     refreshPlaceholderTheme();
 }
 
-// 空状态：日志区占全窗一半以上面积，留白必须有锚点。
+// 空状态：使用左上角紧凑提示，避免大标题 + 居中 hero 的 AI 味。
 // 在 viewportEvent 里于基类绘制完成后再画，避免在 paintEvent 中重复创建 painter
 // 触发 Qt 的嵌套绘制崩溃。只在文档为空时执行，不进数据热路径。
 bool LogView::viewportEvent(QEvent* event)
@@ -67,29 +67,22 @@ bool LogView::viewportEvent(QEvent* event)
     const QRect vp = viewport()->rect();
 
     QFont titleFont = tm.uiFont();
-    titleFont.setPixelSize(15);
+    titleFont.setPixelSize(13);
     titleFont.setWeight(QFont::DemiBold);
     QFont hintFont = tm.uiFont();
-    hintFont.setPixelSize(13);
-    QFont monoFont = tm.monoFont();
-    monoFont.setPixelSize(12);
+    hintFont.setPixelSize(12);
 
-    const int centerY = vp.top() + int(vp.height() * 0.42);
-    const int lineGap = 22;
-
-    auto centered = [&p, &vp](const QString& text, const QFont& font, const QColor& color,
-                              int top) {
-        p.setFont(font);
-        p.setPen(color);
-        p.drawText(QRect(vp.left(), top, vp.width(), lineGap + 6), Qt::AlignHCenter | Qt::AlignTop,
-                   text);
-    };
-
-    centered(T("尚未打开串口"), titleFont, tm.color(theme::TextSecondary), centerY);
-    centered(T("选择串口与波特率，按 F5 打开串口开始监视"), hintFont,
-             tm.color(theme::TextTertiary), centerY + lineGap);
-    centered(T("Ctrl+D 清除 · F4 发报窗 · F6 发送设置"), monoFont,
-             tm.color(theme::TextTertiary), centerY + lineGap * 2);
+    const int left = vp.left() + 16;
+    const int top = vp.top() + 14;
+    const int width = qMax(0, vp.width() - 32);
+    p.setFont(titleFont);
+    p.setPen(tm.color(theme::TextSecondary));
+    p.drawText(QRect(left, top, width, 20), Qt::AlignLeft | Qt::AlignVCenter,
+               T("尚未打开串口"));
+    p.setFont(hintFont);
+    p.setPen(tm.color(theme::TextTertiary));
+    p.drawText(QRect(left, top + 20, width, 20), Qt::AlignLeft | Qt::AlignVCenter,
+               T("选择串口后按 F5 开始监视 · Ctrl+D 清除 · F4 发报窗"));
     return handled;
 }
 

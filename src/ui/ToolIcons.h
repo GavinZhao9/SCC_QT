@@ -14,6 +14,7 @@ enum Id {
     Save = 0,
     Pane,
     Play,
+    StopSquare,
     Pause,
     Clear,
     Filter,

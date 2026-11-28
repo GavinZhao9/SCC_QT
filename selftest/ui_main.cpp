@@ -3,6 +3,7 @@
 #include <QCoreApplication>
 #include <QImage>
 #include <QPixmap>
+#include <QRadioButton>
 #include <QStringList>
 #include <QTextDocument>
 #include <QWidget>
@@ -11,6 +12,7 @@
 #include <cstdio>
 
 #include "core/I18n.h"
+#include "ui/Dialogs.h"
 #include "ui/LogView.h"
 #include "ui/SendPane.h"
 #include "ui/Theme.h"
@@ -214,6 +216,28 @@ int main(int argc, char** argv)
                               tm.color(scc::theme::BgPanel), 3.0)) {
             return 7;
         }
+    }
+
+    scc::SendSettingsDialog settingsDialog(scc::SendSettings{});
+    QRadioButton* modeSingle = nullptr;
+    QRadioButton* modeMulti = nullptr;
+    QRadioButton* lineCurrent = nullptr;
+    QRadioButton* lineFixed = nullptr;
+    for (QRadioButton* button : settingsDialog.findChildren<QRadioButton*>()) {
+        if (button->text() == T("循环发送单行"))
+            modeSingle = button;
+        else if (button->text() == T("循环发送多行"))
+            modeMulti = button;
+        else if (button->text() == T("当前行"))
+            lineCurrent = button;
+        else if (button->text() == T("指定行"))
+            lineFixed = button;
+    }
+    if (modeSingle == nullptr || modeMulti == nullptr || lineCurrent == nullptr
+        || lineFixed == nullptr || !modeSingle->isChecked() || modeMulti->isChecked()
+        || !lineCurrent->isChecked() || lineFixed->isChecked()) {
+        std::fprintf(stderr, "send settings default radio groups failed\n");
+        return 8;
     }
 
     std::printf("UI smoke OK: %d blocks, line gutter %d px\n", log.document()->blockCount(),

@@ -429,6 +429,8 @@ QLabel#dlgBody {
     font-size: 13px;
 }
 
+)QSS"
+R"QSS(
 /* ===== 文本区 ===== */
 #centralRoot {
     background-color: @BgWindow@;
@@ -440,14 +442,14 @@ QPlainTextEdit#logView {
     background-color: @BgLog@;
     border: none;
     padding: 8px 12px;
-    border-bottom-left-radius: 12px;
-    border-bottom-right-radius: 12px;
+    border-bottom-left-radius: 8px;
+    border-bottom-right-radius: 8px;
 }
 QPlainTextEdit#sendPane {
     background-color: @BgPanel@;
     border: none;
     padding: 8px 12px;
-    border-bottom-right-radius: 12px;
+    border-bottom-right-radius: 8px;
 }
 
 /* ===== 发报窗标题条（24px） ===== */
@@ -713,7 +715,7 @@ QPushButton#openPortButton:disabled {
 #logCard, #sendCard {
     background-color: @BgPanel@;
     border: 1px solid @BorderHairline@;
-    border-radius: 12px;
+    border-radius: 8px;
 }
 #cardHeader {
     background-color: transparent;
@@ -739,6 +741,41 @@ QPushButton#openPortButton:disabled {
     color: @LogRecv@;
     font-size: 11px;
     font-weight: 600;
+}
+QLabel#sendUtilityLabel {
+    color: @TextTertiary@;
+    font-size: 11px;
+}
+QComboBox#sendUtilityCombo {
+    min-height: 18px;
+    padding: 3px 20px 3px 7px;
+    border-radius: 6px;
+    font-size: 11px;
+}
+QComboBox#sendUtilityCombo::drop-down {
+    width: 18px;
+}
+QSpinBox#sendUtilitySpin {
+    min-height: 18px;
+    padding: 3px 4px 3px 7px;
+    border-radius: 6px;
+    font-size: 11px;
+}
+QToolButton#sendUtilityButton {
+    background: transparent;
+    border: 1px solid @BorderHairline@;
+    border-radius: 6px;
+    padding: 3px 8px;
+    min-height: 20px;
+    color: @TextSecondary@;
+    font-size: 11px;
+}
+QToolButton#sendUtilityButton:hover {
+    background: @BgFieldHover@;
+    color: @TextPrimary@;
+}
+QToolButton#sendUtilityButton:pressed {
+    background: @BgFieldPressed@;
 }
 QToolButton#paneButton {
     width: 28px;

@@ -12,7 +12,7 @@ namespace toolicons {
 namespace {
 
 constexpr qreal kCanvas = 20.0;
-constexpr qreal kStroke = 2.0;
+constexpr qreal kStroke = 1.6;
 constexpr int kDisabledAlpha = 100;
 
 QPen inkPen(const QColor& color, qreal width = kStroke)
@@ -46,13 +46,13 @@ void drawArrowHead(QPainter& p, const QColor& color, const QPointF& tip, const Q
 void drawReceiveSendBadge(QPainter& p, const QColor& color, bool filled, bool send)
 {
     // 左侧矢量 A，右侧 up/down to line：收发语义明确，且不依赖字体。
-    p.setPen(inkPen(color, filled ? 2.3 : 1.9));
+    p.setPen(inkPen(color, filled ? 1.9 : 1.5));
     p.setBrush(Qt::NoBrush);
     p.drawLine(QPointF(3.2, 16.0), QPointF(6.2, 4.5));
     p.drawLine(QPointF(6.2, 4.5), QPointF(9.2, 16.0));
     p.drawLine(QPointF(4.3, 12.0), QPointF(8.1, 12.0));
 
-    p.setPen(inkPen(color, filled ? 2.3 : 2.0));
+    p.setPen(inkPen(color, filled ? 1.9 : 1.6));
     const qreal x = 14.0;
     if (send) {
         p.drawLine(QPointF(x, 15.5), QPointF(x, 4.5));
@@ -63,7 +63,7 @@ void drawReceiveSendBadge(QPainter& p, const QColor& color, bool filled, bool se
         drawArrowHead(p, color, QPointF(x, 15.5), QPointF(11.5, 13.0), QPointF(16.5, 13.0),
                       filled);
     }
-    p.setPen(inkPen(color, 1.8));
+    p.setPen(inkPen(color, 1.4));
     p.drawLine(QPointF(11.0, 17.2), QPointF(17.0, 17.2));
 }
 
@@ -76,28 +76,21 @@ void paintIcon(QPainter& p, Id id, const QColor& color, Style style)
 
     switch (id) {
     case Save: {
-        // 托盘 + 向下箭头（保存到托盘），不再是过时的软盘。
-        p.setPen(inkPen(color, filled ? 2.2 : kStroke));
-        p.drawLine(QPointF(4.0, 13.0), QPointF(4.0, 16.0));
-        p.drawLine(QPointF(4.0, 16.0), QPointF(16.0, 16.0));
-        p.drawLine(QPointF(16.0, 16.0), QPointF(16.0, 13.0));
+        // 经典软盘：明确表达“保存”，不与下载图标混淆。
+        p.setPen(inkPen(color, filled ? 1.9 : kStroke));
+        p.setBrush(filled ? color : Qt::NoBrush);
         if (filled) {
-            QPainterPath arrow;
-            arrow.moveTo(10.0, 3.0);
-            arrow.lineTo(14.0, 7.5);
-            arrow.lineTo(11.2, 7.5);
-            arrow.lineTo(11.2, 11.5);
-            arrow.lineTo(8.8, 11.5);
-            arrow.lineTo(8.8, 7.5);
-            arrow.lineTo(6.0, 7.5);
-            arrow.closeSubpath();
+            p.drawRoundedRect(QRectF(4.0, 4.0, 12.0, 12.0), 1.8, 1.8);
             p.setPen(Qt::NoPen);
-            p.setBrush(color);
-            p.drawPath(arrow);
+            p.setCompositionMode(QPainter::CompositionMode_Clear);
+            p.setBrush(Qt::transparent);
+            p.drawRoundedRect(QRectF(6.2, 4.0, 7.6, 3.4), 0.8, 0.8);
+            p.drawRoundedRect(QRectF(6.8, 11.0, 6.4, 5.0), 0.8, 0.8);
+            p.setCompositionMode(QPainter::CompositionMode_SourceOver);
         } else {
-            p.drawLine(QPointF(10.0, 3.5), QPointF(10.0, 11.0));
-            drawArrowHead(p, color, QPointF(10.0, 11.0), QPointF(7.2, 8.2), QPointF(12.8, 8.2),
-                          false);
+            p.drawRoundedRect(QRectF(4.0, 4.0, 12.0, 12.0), 1.8, 1.8);
+            p.drawRect(QRectF(6.2, 4.0, 7.6, 3.4));
+            p.drawRect(QRectF(6.8, 11.0, 6.4, 5.0));
         }
         break;
     }
@@ -121,13 +114,22 @@ void paintIcon(QPainter& p, Id id, const QColor& color, Style style)
         break;
     }
     case Play: {
-        // 打开串口用插头；连接后使用填充版本。
-        p.setPen(inkPen(color, filled ? 1.7 : kStroke));
+        // 未打开串口：开始三角。
+        QPainterPath play;
+        play.moveTo(6.0, 3.5);
+        play.lineTo(16.0, 10.0);
+        play.lineTo(6.0, 16.5);
+        play.closeSubpath();
+        p.setPen(filled ? Qt::NoPen : inkPen(color, filled ? 1.8 : kStroke));
         p.setBrush(filled ? color : Qt::NoBrush);
-        p.drawRoundedRect(QRectF(5.8, 7.5, 8.4, 8.0), 2.0, 2.0);
-        p.setPen(inkPen(color, filled ? 2.2 : kStroke));
-        p.drawLine(QPointF(8.2, 3.2), QPointF(8.2, 7.5));
-        p.drawLine(QPointF(11.8, 3.2), QPointF(11.8, 7.5));
+        p.drawPath(play);
+        break;
+    }
+    case StopSquare: {
+        // 已打开串口：红色方块由上层颜色决定，这里只负责形状。
+        p.setPen(filled ? Qt::NoPen : inkPen(color, kStroke));
+        p.setBrush(filled ? color : Qt::NoBrush);
+        p.drawRoundedRect(QRectF(4.0, 4.0, 12.0, 12.0), 2.0, 2.0);
         break;
     }
     case Pause: {
@@ -154,7 +156,7 @@ void paintIcon(QPainter& p, Id id, const QColor& color, Style style)
             p.drawLine(QPointF(8.5, 9.0), QPointF(8.5, 14.0));
             p.drawLine(QPointF(11.5, 9.0), QPointF(11.5, 14.0));
         }
-        p.setPen(inkPen(color, filled ? 2.2 : kStroke));
+        p.setPen(inkPen(color, filled ? 1.8 : kStroke));
         p.setBrush(filled ? color : Qt::NoBrush);
         p.drawRoundedRect(QRectF(8.0, 3.2, 4.0, 2.4), 0.8, 0.8);
         break;
@@ -168,13 +170,13 @@ void paintIcon(QPainter& p, Id id, const QColor& color, Style style)
         funnel.lineTo(8.7, 13.6);
         funnel.lineTo(8.7, 10.5);
         funnel.closeSubpath();
-        p.setPen(inkPen(color, filled ? 2.0 : kStroke));
+        p.setPen(inkPen(color, filled ? 1.8 : kStroke));
         p.setBrush(filled ? color : Qt::NoBrush);
         p.drawPath(funnel);
         break;
     }
     case SendLine: {
-        p.setPen(inkPen(color, filled ? 2.2 : kStroke));
+        p.setPen(inkPen(color, filled ? 1.8 : kStroke));
         p.drawLine(QPointF(4.5, 16.0), QPointF(15.5, 16.0));
         if (filled) {
             QPainterPath arrow;
@@ -197,7 +199,7 @@ void paintIcon(QPainter& p, Id id, const QColor& color, Style style)
         break;
     }
     case Loop: {
-        p.setPen(inkPen(color, filled ? 2.4 : kStroke));
+        p.setPen(inkPen(color, filled ? 1.8 : kStroke));
         p.setBrush(Qt::NoBrush);
         p.drawArc(QRectF(4.0, 4.0, 12.0, 12.0), 30 * 16, 135 * 16);
         p.drawArc(QRectF(4.0, 4.0, 12.0, 12.0), 210 * 16, 135 * 16);
@@ -216,7 +218,7 @@ void paintIcon(QPainter& p, Id id, const QColor& color, Style style)
         bolt.lineTo(14.2, 8.8);
         bolt.lineTo(10.6, 8.8);
         bolt.closeSubpath();
-        p.setPen(filled ? Qt::NoPen : inkPen(color, 2.1));
+        p.setPen(filled ? Qt::NoPen : inkPen(color, kStroke));
         p.setBrush(filled ? color : Qt::NoBrush);
         p.drawPath(bolt);
         break;
@@ -228,7 +230,7 @@ void paintIcon(QPainter& p, Id id, const QColor& color, Style style)
         drawReceiveSendBadge(p, color, filled, true);
         break;
     case Refresh: {
-        p.setPen(inkPen(color, filled ? 2.4 : kStroke));
+        p.setPen(inkPen(color, filled ? 1.8 : kStroke));
         p.setBrush(Qt::NoBrush);
         p.drawArc(QRectF(4.0, 4.0, 12.0, 12.0), 40 * 16, 280 * 16);
         drawArrowHead(p, color, QPointF(13.0, 2.7), QPointF(16.0, 6.2), QPointF(11.3, 6.5),
@@ -236,17 +238,17 @@ void paintIcon(QPainter& p, Id id, const QColor& color, Style style)
         break;
     }
     case Collapse:
-        p.setPen(inkPen(color, 2.2));
+        p.setPen(inkPen(color, 1.7));
         p.drawLine(QPointF(4.0, 6.5), QPointF(10.0, 12.5));
         p.drawLine(QPointF(10.0, 12.5), QPointF(16.0, 6.5));
         break;
     case Expand:
-        p.setPen(inkPen(color, 2.2));
+        p.setPen(inkPen(color, 1.7));
         p.drawLine(QPointF(6.5, 4.0), QPointF(12.5, 10.0));
         p.drawLine(QPointF(12.5, 10.0), QPointF(6.5, 16.0));
         break;
     case ClosePane:
-        p.setPen(inkPen(color, 2.2));
+        p.setPen(inkPen(color, 1.7));
         p.drawLine(QPointF(5.0, 5.0), QPointF(15.0, 15.0));
         p.drawLine(QPointF(15.0, 5.0), QPointF(5.0, 15.0));
         break;

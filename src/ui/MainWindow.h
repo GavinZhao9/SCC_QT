@@ -19,7 +19,7 @@ class QComboBox;
 class QLabel;
 class QMenu;
 class QMenuBar;
-class QPushButton;
+class QSpinBox;
 class QTimer;
 class QToolButton;
 
@@ -73,6 +73,9 @@ private slots:
     void onOpenSendFile();
     void onSaveSendFile();
     void onToggleCycle(bool on);
+    void onQuickSendModeChanged(int index);
+    void onQuickSendIntervalChanged(int value);
+    void onQuickSendIntervalCommitted();
     void onToggleTrigger(bool on);
     void onTogglePause(bool on);
     void onToggleAsciiRecv(bool on);
@@ -126,6 +129,8 @@ private:
     void updateStatus();
     void refreshToolIcons();
     void retranslate();
+    void syncSendQuickControls();
+    bool resolveCycleLine(int* line);
 
     QHash<QAction*, QString> m_sourceText;
     QHash<QAction*, QString> m_sourceTip;
@@ -133,6 +138,7 @@ private:
     QAction* m_langEnAction = nullptr;
     int m_lastCursorLine = 1;
     int m_lastCursorColumn = 1;
+    bool m_initialFocusDone = false;
     void refreshComboPorts();
     void refreshRecentMenu();
     void addToRecent(const QString& path);
@@ -155,13 +161,17 @@ private:
     QWidget* m_actionRail = nullptr;
     QList<QToolButton*> m_railButtons;
     QWidget* m_configBar = nullptr;
-    QPushButton* m_openButton = nullptr;
     QWidget* m_logCard = nullptr;
     QLabel* m_logMeta = nullptr;
     QLabel* m_legendSend = nullptr;
     QLabel* m_legendRecv = nullptr;
     QWidget* m_sendHeader = nullptr;
     QLabel* m_sendMetrics = nullptr;
+    QComboBox* m_sendModeBox = nullptr;
+    QSpinBox* m_sendIntervalBox = nullptr;
+    QToolButton* m_sendAdvancedButton = nullptr;
+    QToolButton* m_sendChecksumButton = nullptr;
+    QMenu* m_sendChecksumMenu = nullptr;
     QWidget* m_sendWrap = nullptr;
     QToolButton* m_paneCollapse = nullptr;
     QToolButton* m_paneClose = nullptr;
@@ -172,7 +182,6 @@ private:
     QComboBox* m_dataBox = nullptr;
     QComboBox* m_stopBox = nullptr;
     QComboBox* m_rtoBox = nullptr;
-    QComboBox* m_flowBox = nullptr;
 
     QAction* m_openAction = nullptr;
     QAction* m_saveAction = nullptr;
