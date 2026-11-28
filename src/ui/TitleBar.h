@@ -61,6 +61,7 @@ private:
     QLabel* m_icon = nullptr;
     QLabel* m_title = nullptr;
     QLabel* m_subtitle = nullptr;
+    QLabel* m_credit = nullptr;
     WindowButton* m_minimize = nullptr;
     WindowButton* m_maximize = nullptr;
     WindowButton* m_close = nullptr;

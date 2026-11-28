@@ -1,5 +1,6 @@
 #include "TitleBar.h"
 
+#include "AppInfo.h"
 #include "Theme.h"
 
 #include <QHBoxLayout>
@@ -145,6 +146,19 @@ TitleBar::TitleBar(QWidget* parent)
     layout->addWidget(m_title);
 
     layout->addStretch(1);
+
+    m_credit = new QLabel(this);
+    m_credit->setObjectName(QStringLiteral("titleCredit"));
+    m_credit->setText(
+        QStringLiteral("作者：%1    邮箱：%2")
+            .arg(QString::fromLatin1(appinfo::Author),
+                 QString::fromLatin1(appinfo::Email)));
+    m_credit->setAlignment(Qt::AlignRight | Qt::AlignVCenter);
+    m_credit->setToolTip(QStringLiteral("作者：%1\n邮箱：%2")
+                             .arg(QString::fromLatin1(appinfo::Author),
+                                  QString::fromLatin1(appinfo::Email)));
+    layout->addWidget(m_credit, 0, Qt::AlignVCenter);
+    layout->addSpacing(12);
 
     m_minimize = new WindowButton(WindowButton::Minimize, this);
     m_maximize = new WindowButton(WindowButton::Maximize, this);

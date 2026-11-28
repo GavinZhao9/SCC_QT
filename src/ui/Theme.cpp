@@ -100,6 +100,11 @@ QToolTip {
     font-size: 13px;
     font-weight: 600;
 }
+#titleCredit {
+    color: @TextTertiary@;
+    font-size: 11px;
+    font-weight: 400;
+}
 QToolButton#windowButton {
     background: transparent;
     border: none;
