@@ -159,6 +159,7 @@ const Entry kTable[] = {
     {"未检测到可用串口。请插入设备后按 F7 刷新列表。",
      "No serial port detected. Plug in a device and press F7."},
     {"报文格式", "Message format"},
+    {"参数错误", "Invalid parameter"},
     {"发送失败", "Send failed"},
     {"无法启动循环发送", "Cannot start cyclic send"},
     {"请先打开串口", "Open a port first"},
@@ -169,6 +170,23 @@ const Entry kTable[] = {
     {"关闭", "Close"},
     {"是", "Yes"},
     {"否", "No"},
+
+    // 下拉项
+    {"无校验", "None"},
+    {"奇校验", "Odd"},
+    {"偶校验", "Even"},
+    {"无", "None"},
+
+    // 窗口/发报窗
+    {"SCC－串口监视工具", "SCC - Serial Port Monitor"},
+    {"发报窗", "Send Pane"},
+    {"[行 %1，字节 %2 (%3)]", "[Line %1, Byte %2 (%3)]"},
+    {"每行一帧，字节间用空格分隔，例如：01 03 00 00 00 01\n"
+     "F2 / Ctrl+Enter 发送当前行 · Ctrl+Alt+A 转十六进制 · Ctrl+Alt+H 转文本 · "
+     "Ctrl+Alt+P 检查格式",
+     "One frame per line, bytes separated by spaces, e.g. 01 03 00 00 00 01\n"
+     "F2 / Ctrl+Enter send current line · Ctrl+Alt+A to hex · Ctrl+Alt+H to text · "
+     "Ctrl+Alt+P validate"},
 };
 
 QHash<QByteArray, QByteArray>& table()

@@ -10,7 +10,8 @@
 #include <QHeaderView>
 #include <QLabel>
 #include <QLineEdit>
-#include <QMessageBox>
+#include "core/I18n.h"
+#include "ui/MessageDialog.h"
 #include <QPushButton>
 #include <QRadioButton>
 #include <QSpinBox>
@@ -187,7 +188,7 @@ void SendSettingsDialog::onAccept()
 
         if (rule.enabled && (rule.receivedLine < 1 || rule.receivedLine > 60000
                              || rule.sendLine < 1 || rule.sendLine > 60000)) {
-            QMessageBox::warning(this, QStringLiteral("参数错误"),
+            MessageDialog::warning(this, T("参数错误"),
                                  QStringLiteral("第 %1 条触发规则的行号必须在 1~60000 之间")
                                      .arg(i + 1));
             return;
@@ -196,7 +197,7 @@ void SendSettingsDialog::onAccept()
     }
 
     if (s.mode == 1 && s.endLine < s.startLine) {
-        QMessageBox::warning(this, QStringLiteral("参数错误"),
+        MessageDialog::warning(this, T("参数错误"),
                              QStringLiteral("多行范围的结束行不能小于起始行"));
         return;
     }
@@ -279,13 +280,13 @@ void FilterDialog::onAccept()
             continue;
 
         if (!okNo || byteNo < 1 || byteNo > 255) {
-            QMessageBox::warning(
-                this, QStringLiteral("参数错误"),
+            MessageDialog::warning(
+                this, T("参数错误"),
                 QStringLiteral("第 %1 条过滤规则的字节序号必须在 1~255 之间").arg(i + 1));
             return;
         }
         if (!okValue || value < 0 || value > 255) {
-            QMessageBox::warning(this, QStringLiteral("参数错误"),
+            MessageDialog::warning(this, T("参数错误"),
                                  QStringLiteral("第 %1 条过滤规则的字节值必须是 00~FF").arg(i + 1));
             return;
         }
@@ -345,7 +346,7 @@ TransmitSettings TransmitDialog::settings() const
 void TransmitDialog::onAccept()
 {
     if (m_src->currentIndex() == m_dst->currentIndex()) {
-        QMessageBox::warning(this, QStringLiteral("参数错误"),
+        MessageDialog::warning(this, T("参数错误"),
                              QStringLiteral("必须选择两个不同的串口"));
         return;
     }
@@ -419,7 +420,7 @@ void AutoSaveDialog::onAccept()
 {
     const QString dir = m_directory->text().trimmed();
     if (m_enabled->isChecked() && dir.isEmpty()) {
-        QMessageBox::warning(this, QStringLiteral("参数错误"),
+        MessageDialog::warning(this, T("参数错误"),
                              QStringLiteral("启用自动保存时必须选择保存目录"));
         return;
     }

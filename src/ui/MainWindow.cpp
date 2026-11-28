@@ -965,6 +965,37 @@ void MainWindow::retranslate()
     if (m_sendMetrics != nullptr)
         onCursorInfo(m_lastCursorLine, m_lastCursorColumn);
 
+    // 窗口标题 / 发报窗标题 / 占位提示
+    setWindowTitle(T(kAppTitle));
+    if (m_titleBar != nullptr)
+        m_titleBar->setTitle(T(kAppTitle));
+    if (auto* paneTitle = findChild<QLabel*>(QStringLiteral("paneTitle")))
+        paneTitle->setText(T("发报窗"));
+    if (m_send != nullptr && m_send->placeholderText().isEmpty() == false) {
+        m_send->setPlaceholderText(
+            T("每行一帧，字节间用空格分隔，例如：01 03 00 00 00 01\n"
+              "F2 / Ctrl+Enter 发送当前行 · Ctrl+Alt+A 转十六进制 · Ctrl+Alt+H 转文本 · "
+              "Ctrl+Alt+P 检查格式"));
+    }
+
+    // 下拉项：首次记录源文本，之后永远按源查表（否则英文会被当作源）
+    static QHash<QComboBox*, QStringList> comboSources;
+    QComboBox* const comboList[] = {m_baudBox,     m_parityBox, m_dataBox,
+                                    m_stopBox,     m_rtoBox,    m_flowBox};
+    for (QComboBox* box : comboList) {
+        if (box == nullptr)
+            continue;
+        if (!comboSources.contains(box)) {
+            QStringList source;
+            for (int i = 0; i < box->count(); ++i)
+                source << box->itemText(i);
+            comboSources.insert(box, source);
+        }
+        const QStringList& source = comboSources.value(box);
+        for (int i = 0; i < box->count() && i < source.size(); ++i)
+            box->setItemText(i, T(source.at(i).toUtf8().constData()));
+    }
+
     updateStatus();
     refreshComboPorts();
 
