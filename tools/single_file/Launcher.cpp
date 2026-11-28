@@ -301,19 +301,78 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int)
     if (!arguments.empty())
         commandLine += L" " + arguments;
 
-    STARTUPINFOW startup{};
-    startup.cb = sizeof(startup);
+    const bool mcpMode = arguments.find(L"--mcp") != std::wstring::npos;
+    HANDLE childInput = nullptr;
+    HANDLE childOutput = nullptr;
+    HANDLE childError = nullptr;
+    STARTUPINFOEXW startup{};
+    startup.StartupInfo.cb = sizeof(startup);
+    std::vector<BYTE> attributeStorage;
+    if (mcpMode) {
+        const HANDLE input = GetStdHandle(STD_INPUT_HANDLE);
+        const HANDLE output = GetStdHandle(STD_OUTPUT_HANDLE);
+        const HANDLE error = GetStdHandle(STD_ERROR_HANDLE);
+        DuplicateHandle(GetCurrentProcess(), input, GetCurrentProcess(), &childInput, 0,
+                        TRUE, DUPLICATE_SAME_ACCESS);
+        DuplicateHandle(GetCurrentProcess(), output, GetCurrentProcess(), &childOutput, 0,
+                        TRUE, DUPLICATE_SAME_ACCESS);
+        DuplicateHandle(GetCurrentProcess(), error, GetCurrentProcess(), &childError, 0,
+                        TRUE, DUPLICATE_SAME_ACCESS);
+
+        startup.StartupInfo.dwFlags |= STARTF_USESTDHANDLES;
+        startup.StartupInfo.hStdInput = childInput;
+        startup.StartupInfo.hStdOutput = childOutput;
+        startup.StartupInfo.hStdError = childError;
+
+        SIZE_T attributeSize = 0;
+        InitializeProcThreadAttributeList(nullptr, 1, 0, &attributeSize);
+        attributeStorage.resize(attributeSize);
+        startup.lpAttributeList =
+            reinterpret_cast<LPPROC_THREAD_ATTRIBUTE_LIST>(attributeStorage.data());
+        if (!InitializeProcThreadAttributeList(startup.lpAttributeList, 1, 0,
+                                               &attributeSize)) {
+            showError(L"无法初始化 MCP 标准输入输出转发。");
+            return 11;
+        }
+        HANDLE handles[] = {childInput, childOutput, childError};
+        if (!UpdateProcThreadAttribute(startup.lpAttributeList, 0,
+                                       PROC_THREAD_ATTRIBUTE_HANDLE_LIST, handles,
+                                       sizeof(handles), nullptr, nullptr)) {
+            DeleteProcThreadAttributeList(startup.lpAttributeList);
+            showError(L"无法配置 MCP 标准输入输出转发。");
+            return 12;
+        }
+    }
+
     PROCESS_INFORMATION process{};
     std::vector<wchar_t> mutableCommand(commandLine.begin(), commandLine.end());
     mutableCommand.push_back(L'\0');
-    if (!CreateProcessW(executable.c_str(), mutableCommand.data(), nullptr, nullptr, FALSE,
-                        CREATE_UNICODE_ENVIRONMENT, nullptr, runtimeRoot.c_str(), &startup,
-                        &process)) {
-        showError(L"无法启动 NSCC.exe。错误代码：" + std::to_wstring(GetLastError()));
+    const DWORD creationFlags =
+        CREATE_UNICODE_ENVIRONMENT | (mcpMode ? EXTENDED_STARTUPINFO_PRESENT : 0);
+    const BOOL created =
+        CreateProcessW(executable.c_str(), mutableCommand.data(), nullptr, nullptr,
+                       mcpMode ? TRUE : FALSE, creationFlags, nullptr, runtimeRoot.c_str(),
+                       &startup.StartupInfo, &process);
+    const DWORD creationError = GetLastError();
+    if (mcpMode && startup.lpAttributeList != nullptr)
+        DeleteProcThreadAttributeList(startup.lpAttributeList);
+    for (HANDLE handle : {childInput, childOutput, childError}) {
+        if (handle != nullptr)
+            CloseHandle(handle);
+    }
+    if (!created) {
+        showError(L"无法启动 NSCC.exe。错误代码：" + std::to_wstring(creationError));
         return 10;
     }
 
     CloseHandle(process.hThread);
+    if (mcpMode) {
+        WaitForSingleObject(process.hProcess, INFINITE);
+        DWORD exitCode = 0;
+        GetExitCodeProcess(process.hProcess, &exitCode);
+        CloseHandle(process.hProcess);
+        return static_cast<int>(exitCode);
+    }
     CloseHandle(process.hProcess);
     return 0;
 }

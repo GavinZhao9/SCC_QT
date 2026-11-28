@@ -116,6 +116,10 @@ const Entry kTable[] = {
 
     // 工具栏 / 配置栏 tooltip
     {"保存", "Save"},
+    {"允许 AI 控制（本会话）", "Allow AI control (this session)"},
+    {"允许本机 AI 通过 MCP 控制串口和发报窗",
+     "Allow local AI to control serial ports and the send pane through MCP"},
+    {"AI 可控", "AI enabled"},
     {"清除", "Clear"},
     {"过滤", "Filter"},
     {"发报窗", "Send Pane"},

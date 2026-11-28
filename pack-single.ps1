@@ -6,7 +6,7 @@ param(
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $MyInvocation.MyCommand.Path
 $outDir = Join-Path $root 'out'
-$payloadName = 'NSCC-1.0.0-win64-single-payload'
+$payloadName = 'NSCC-1.1.0-win64-single-payload'
 $payloadDir = Join-Path $outDir $payloadName
 $payloadZip = $payloadDir + '.zip'
 $singleExe = Join-Path $outDir 'NSCC-串口监视工具.exe'

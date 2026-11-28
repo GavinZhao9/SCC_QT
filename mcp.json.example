@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "nscc-serial": {
+      "command": "D:\\path\\NSCC-串口监视工具.exe",
+      "args": [
+        "--mcp"
+      ]
+    }
+  }
+}

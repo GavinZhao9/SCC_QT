@@ -4,7 +4,7 @@ if(POLICY CMP0091)
     cmake_policy(SET CMP0091 NEW)
 endif()
 
-project(NSCC_QT VERSION 1.0.0 LANGUAGES CXX)
+project(NSCC_QT VERSION 1.1.0 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -23,6 +23,7 @@ find_package(Qt6 6.5 REQUIRED COMPONENTS Core)
 # 核心库：不含任何界面代码，可被自测程序直接链接
 # ---------------------------------------------------------------------------
 add_library(scc_core STATIC
+    src/automation/AutomationProtocol.cpp
     src/core/Hex.cpp
     src/core/CheckSum.cpp
     src/core/PortParams.cpp
@@ -64,11 +65,13 @@ set_target_properties(scc_selftest PROPERTIES
 option(SCC_BUILD_GUI "构建图形界面主程序" OFF)
 
 if(SCC_BUILD_GUI)
-    find_package(Qt6 REQUIRED COMPONENTS Gui Widgets)
+    find_package(Qt6 REQUIRED COMPONENTS Gui Widgets Network)
 
     add_executable(SCC WIN32
         resources/nscc.rc
         src/main.cpp
+        src/automation/AutomationServer.cpp
+        src/automation/McpStdioServer.cpp
         src/ui/MainWindow.cpp
         src/ui/LogView.cpp
         src/ui/SendPane.cpp
@@ -85,7 +88,8 @@ if(SCC_BUILD_GUI)
 
     find_package(Qt6 REQUIRED COMPONENTS PrintSupport)
 
-    target_link_libraries(SCC PRIVATE scc_core Qt6::Gui Qt6::Widgets Qt6::PrintSupport dwmapi)
+    target_link_libraries(SCC PRIVATE scc_core Qt6::Gui Qt6::Widgets Qt6::Network
+        Qt6::PrintSupport dwmapi)
 
     if(MSVC)
         # C4458：参数名 data 与 QWidget::data 同名。Qt 项目中这是纯噪音，

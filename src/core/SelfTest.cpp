@@ -1,11 +1,13 @@
 #include "SelfTest.h"
 
+#include "automation/AutomationProtocol.h"
 #include "CheckSum.h"
 #include "Hex.h"
 #include "PortConfig.h"
 #include "PortParams.h"
 
 #include <QByteArray>
+#include <QCoreApplication>
 #include <QElapsedTimer>
 #include <QString>
 
@@ -193,6 +195,46 @@ void testParams(bool verbose)
           QStringLiteral("配置非数字应拒绝"), verbose);
 }
 
+void testAutomationProtocol(bool verbose)
+{
+    using namespace automation;
+
+    QByteArray data;
+    QString error;
+    check(decodePayload(QStringLiteral("01 03 00 FF"), QStringLiteral("hex"), &data, &error)
+              && data == QByteArray::fromHex("010300FF"),
+          QStringLiteral("AI 控制 HEX 解码"), verbose);
+    check(decodePayload(QStringLiteral("测试"), QStringLiteral("utf8"), &data, &error)
+              && data == QStringLiteral("测试").toUtf8(),
+          QStringLiteral("AI 控制 UTF-8 解码"), verbose);
+    check(decodePayload(QStringLiteral("AQMA/w=="), QStringLiteral("base64"), &data, &error)
+              && data == QByteArray::fromHex("010300ff"),
+          QStringLiteral("AI 控制 Base64 解码"), verbose);
+    check(!decodePayload(QStringLiteral("GG"), QStringLiteral("hex"), &data, &error),
+          QStringLiteral("AI 控制拒绝非法 HEX"), verbose);
+    check(!decodePayload(QStringLiteral("abc"), QStringLiteral("unknown"), &data, &error),
+          QStringLiteral("AI 控制拒绝未知编码"), verbose);
+
+    bool ok = false;
+    check(comNumber(QStringLiteral("COM12"), &ok) == 12 && ok,
+          QStringLiteral("AI 控制解析 COM12"), verbose);
+    check(comNumber(QStringLiteral("3"), &ok) == 3 && ok,
+          QStringLiteral("AI 控制解析数字串口"), verbose);
+    check(!comNumber(QStringLiteral("COM0"), &ok) && !ok,
+          QStringLiteral("AI 控制拒绝 COM0"), verbose);
+
+    check(profileKey(QStringLiteral("default")) != profileKey(QStringLiteral("dev")),
+          QStringLiteral("AI 控制 profile 隔离"), verbose);
+    check(serverName(QStringLiteral("dev")).contains(profileKey(QStringLiteral("dev"))),
+          QStringLiteral("AI 控制命名管道名称"), verbose);
+    const QString token1 = randomToken();
+    const QString token2 = randomToken();
+    check(token1.size() == 64 && token1 != token2,
+          QStringLiteral("AI 控制随机会话令牌"), verbose);
+    check(processAlive(QCoreApplication::applicationPid()),
+          QStringLiteral("AI 控制检测当前进程存活"), verbose);
+}
+
 } // namespace
 
 int runSelfTest(bool verbose)
@@ -206,6 +248,7 @@ int runSelfTest(bool verbose)
     testAsciiText(verbose);
     testCheckSum(verbose);
     testParams(verbose);
+    testAutomationProtocol(verbose);
 
     std::printf("=== 共 %d 项，失败 %d 项 ===\n", g_total, g_failed);
     return g_failed;

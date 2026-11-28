@@ -237,6 +237,24 @@ void paintIcon(QPainter& p, Id id, const QColor& color, Style style)
                       filled);
         break;
     }
+    case Automation: {
+        const QRectF terminal(3.5, 4.5, 13.0, 11.0);
+        p.setPen(filled ? Qt::NoPen : inkPen(color, kStroke));
+        p.setBrush(filled ? color : Qt::NoBrush);
+        p.drawRoundedRect(terminal, 2.0, 2.0);
+        if (filled) {
+            p.setCompositionMode(QPainter::CompositionMode_Clear);
+            p.setPen(QPen(Qt::transparent, 1.45, Qt::SolidLine, Qt::RoundCap,
+                          Qt::RoundJoin));
+        } else {
+            p.setPen(inkPen(color, filled ? 1.8 : 1.45));
+        }
+        p.drawLine(QPointF(6.3, 8.0), QPointF(8.5, 10.0));
+        p.drawLine(QPointF(8.5, 10.0), QPointF(6.3, 12.0));
+        p.drawLine(QPointF(10.5, 12.0), QPointF(13.6, 12.0));
+        p.setCompositionMode(QPainter::CompositionMode_SourceOver);
+        break;
+    }
     case Collapse:
         p.setPen(inkPen(color, 1.7));
         p.drawLine(QPointF(4.0, 6.5), QPointF(10.0, 12.5));

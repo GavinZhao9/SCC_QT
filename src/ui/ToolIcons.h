@@ -24,6 +24,7 @@ enum Id {
     AscRecv,
     AscSend,
     Refresh,
+    Automation,
     Collapse,
     Expand,
     ClosePane,

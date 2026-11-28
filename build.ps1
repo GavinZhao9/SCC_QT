@@ -125,4 +125,13 @@ if (Test-Path $uitest) {
     }
 }
 
+$mcpTest = Join-Path $root 'tools\test-mcp.ps1'
+if (Test-Path $mcpTest) {
+    Write-Host "[+] running MCP smoke test ..." -ForegroundColor Cyan
+    & $mcpTest -Exe (Join-Path $buildDir 'bin\NSCC.exe')
+    if ($LASTEXITCODE -ne 0) {
+        throw "MCP smoke test failed (exit code $LASTEXITCODE)"
+    }
+}
+
 Write-Host "[done] binaries in $buildDir\bin" -ForegroundColor Green
