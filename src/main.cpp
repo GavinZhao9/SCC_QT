@@ -16,6 +16,7 @@
 #include <cstdio>
 #include <cstring>
 
+#include "AppInfo.h"
 #include "core/I18n.h"
 #include "core/SelfTest.h"
 #include "core/Settings.h"
@@ -78,7 +79,7 @@ int main(int argc, char** argv)
         Qt::HighDpiScaleFactorRoundingPolicy::PassThrough);
     QApplication app(argc, argv);
     QApplication::setOrganizationName(QStringLiteral("WzmWorld"));
-    QApplication::setApplicationName(QStringLiteral("SCC"));
+    QApplication::setApplicationName(QString::fromLatin1(scc::appinfo::ShortName));
 
     // 苹果风格底座：自绘箭头/勾选/单选，无图片资源
     QApplication::setStyle(new scc::AppleStyle);

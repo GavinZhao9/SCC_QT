@@ -1,7 +1,7 @@
 [CmdletBinding()]
 param(
     [string]$QtDir = 'D:\Qt\6.8.3\msvc2022_64',
-    [string]$DistName = 'SCC-2.0.0-win64'
+    [string]$DistName = 'NSCC-1.0.0-win64'
 )
 
 # Portable package builder. Kept separate from build.ps1 so that packaging
@@ -9,7 +9,7 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $MyInvocation.MyCommand.Path
-$exe = $root + '\build\bin\SCC.exe'
+$exe = $root + '\build\bin\NSCC.exe'
 $outDir = $root + '\out'
 $distDir = $outDir + '\' + $DistName
 
@@ -35,7 +35,7 @@ $batPath = $root + '\build\_deploy.bat'
 $wdLog = $root + '\build\windeployqt.log'
 $batLines = @(
     '@echo off',
-    ('"' + $windeployqt + '" --release --no-translations --no-system-d3d-compiler --no-opengl-sw "' + $distDir + '\SCC.exe" > "' + $wdLog + '" 2>&1'),
+    ('"' + $windeployqt + '" --release --no-translations --no-system-d3d-compiler --no-opengl-sw "' + $distDir + '\NSCC.exe" > "' + $wdLog + '" 2>&1'),
     'exit /b %errorlevel%'
 )
 Set-Content -Path $batPath -Value $batLines -Encoding ASCII

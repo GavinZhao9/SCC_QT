@@ -10,7 +10,7 @@ int main(int argc, char** argv)
 {
     QCoreApplication app(argc, argv);
     QCoreApplication::setOrganizationName(QStringLiteral("WzmWorld"));
-    QCoreApplication::setApplicationName(QStringLiteral("SCC"));
+    QCoreApplication::setApplicationName(QStringLiteral("NSCC_selftest"));
 
     bool verbose = false;
     bool bench = false;

@@ -114,7 +114,7 @@ int main(int argc, char** argv)
 {
     QApplication app(argc, argv);
     QApplication::setOrganizationName(QStringLiteral("WzmWorld"));
-    QApplication::setApplicationName(QStringLiteral("SCC_uitest"));
+    QApplication::setApplicationName(QStringLiteral("NSCC_uitest"));
     scc::I18n::install();
     scc::theme::ThemeManager::install(&app);
 

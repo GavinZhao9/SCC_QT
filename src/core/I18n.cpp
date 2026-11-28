@@ -111,8 +111,8 @@ const Entry kTable[] = {
 
     // 帮助
     {"使用说明", "Usage"},
-    {"关于 SCC(&A)…", "&About SCC…"},
-    {"关于 SCC", "About SCC"},
+    {"关于 NSCC(&A)…", "&About NSCC…"},
+    {"关于 NSCC", "About NSCC"},
 
     // 工具栏 / 配置栏 tooltip
     {"保存", "Save"},
@@ -270,7 +270,7 @@ const Entry kTable[] = {
     {"无", "None"},
 
     // 窗口/发报窗
-    {"SCC－串口监视工具", "SCC - Serial Port Monitor"},
+    {"NSCC-串口监视工具", "NSCC - Serial Port Monitor"},
     {"发报窗", "Send Pane"},
     {"[行 %1，字节 %2 (%3)]", "[Line %1, Byte %2 (%3)]"},
     {"每行一帧，字节间用空格分隔，例如：01 03 00 00 00 01\n"

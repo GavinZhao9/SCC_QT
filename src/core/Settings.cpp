@@ -1,5 +1,7 @@
 #include "Settings.h"
 
+#include "AppInfo.h"
+
 #include <QCoreApplication>
 #include <QSettings>
 
@@ -32,9 +34,10 @@ void init(const QString& profile)
 
     QCoreApplication::setOrganizationName(QString::fromLatin1(kOrganization));
     if (profile.isEmpty())
-        QCoreApplication::setApplicationName(QString::fromLatin1(kApplication));
+        QCoreApplication::setApplicationName(QString::fromLatin1(appinfo::ShortName));
     else
-        QCoreApplication::setApplicationName(QStringLiteral("SCC_%1").arg(profile));
+        QCoreApplication::setApplicationName(
+            QStringLiteral("%1_%2").arg(QString::fromLatin1(appinfo::ShortName), profile));
 
     delete g_settings;
     g_settings = nullptr; // 下次访问时按新名字重建

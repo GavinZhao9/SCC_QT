@@ -6,10 +6,10 @@ param(
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $MyInvocation.MyCommand.Path
 $outDir = Join-Path $root 'out'
-$payloadName = 'SCC-2.0.0-win64-single-payload'
+$payloadName = 'NSCC-1.0.0-win64-single-payload'
 $payloadDir = Join-Path $outDir $payloadName
 $payloadZip = $payloadDir + '.zip'
-$singleExe = Join-Path $outDir 'SCC-OneFile.exe'
+$singleExe = Join-Path $outDir 'NSCC-OneFile.exe'
 $buildDir = Join-Path $root 'build'
 $manifestPath = Join-Path $buildDir 'singlefile-manifest.txt'
 $resourcePath = Join-Path $buildDir 'singlefile-payload.rc'
@@ -24,16 +24,16 @@ if ($LASTEXITCODE -ne 0) {
     throw "payload deployment failed with exit code $LASTEXITCODE"
 }
 
-$appExe = Join-Path $payloadDir 'SCC.exe'
+$appExe = Join-Path $payloadDir 'NSCC.exe'
 if (-not (Test-Path $appExe)) {
-    throw "deployed SCC.exe not found: $appExe"
+    throw "deployed NSCC.exe not found: $appExe"
 }
 
 Write-Host '[2/4] generate embedded resource manifest' -ForegroundColor Cyan
 $payloadHash = (Get-FileHash $payloadZip -Algorithm SHA256).Hash.Substring(0, 16).ToLowerInvariant()
 $files = Get-ChildItem $payloadDir -Recurse -File | Sort-Object FullName
 $manifestLines = @(
-    'SCC_SINGLE_FILE_V1',
+    'NSCC_SINGLE_FILE_V1',
     ('runtime|' + $payloadHash)
 )
 $resourceLines = New-Object System.Collections.Generic.List[string]
@@ -63,7 +63,7 @@ if ($LASTEXITCODE -ne 0) {
     throw "single-file build failed with exit code $LASTEXITCODE"
 }
 
-$builtExe = Join-Path $buildDir 'bin\SCC-OneFile.exe'
+$builtExe = Join-Path $buildDir 'bin\NSCC-OneFile.exe'
 if (-not (Test-Path $builtExe)) {
     throw "single-file executable not found: $builtExe"
 }

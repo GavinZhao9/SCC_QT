@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-    Build SCC_QT.
+    Build NSCC_QT.
 
 .EXAMPLE
     .\build.ps1                 # Release, with GUI

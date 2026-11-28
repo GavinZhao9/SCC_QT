@@ -29,7 +29,7 @@ struct ResourceBytes
 
 void showError(const std::wstring& message)
 {
-    MessageBoxW(nullptr, message.c_str(), L"SCC 启动失败", MB_OK | MB_ICONERROR);
+    MessageBoxW(nullptr, message.c_str(), L"NSCC 启动失败", MB_OK | MB_ICONERROR);
 }
 
 std::wstring utf8ToWide(const std::string& text)
@@ -209,7 +209,7 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int)
     const std::string manifestBytes(
         reinterpret_cast<const char*>(manifestResource.data), manifestResource.size);
     const std::vector<std::string> lines = splitLines(manifestBytes);
-    if (lines.size() < 2 || lines.front() != "SCC_SINGLE_FILE_V1") {
+    if (lines.size() < 2 || lines.front() != "NSCC_SINGLE_FILE_V1") {
         showError(L"单文件包清单格式无效。");
         return 3;
     }
@@ -254,7 +254,7 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int)
     }
 
     const std::wstring runtimeRoot =
-        joinPath(joinPath(joinPath(appData, L"SCC"), L"Runtime"), runtimeId);
+        joinPath(joinPath(joinPath(appData, L"NSCC"), L"Runtime"), runtimeId);
     const std::wstring marker = joinPath(runtimeRoot, kMarkerName);
     bool needsExtract = !ensureDirectory(runtimeRoot)
                         || GetFileAttributesW(marker.c_str()) == INVALID_FILE_ATTRIBUTES;
@@ -290,9 +290,9 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int)
             CloseHandle(ready);
     }
 
-    const std::wstring executable = joinPath(runtimeRoot, L"SCC.exe");
+    const std::wstring executable = joinPath(runtimeRoot, L"NSCC.exe");
     if (GetFileAttributesW(executable.c_str()) == INVALID_FILE_ATTRIBUTES) {
-        showError(L"解包后未找到 SCC.exe。");
+        showError(L"解包后未找到 NSCC.exe。");
         return 9;
     }
 
@@ -309,7 +309,7 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int)
     if (!CreateProcessW(executable.c_str(), mutableCommand.data(), nullptr, nullptr, FALSE,
                         CREATE_UNICODE_ENVIRONMENT, nullptr, runtimeRoot.c_str(), &startup,
                         &process)) {
-        showError(L"无法启动 SCC.exe。错误代码：" + std::to_wstring(GetLastError()));
+        showError(L"无法启动 NSCC.exe。错误代码：" + std::to_wstring(GetLastError()));
         return 10;
     }
 

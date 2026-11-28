@@ -4,7 +4,7 @@ if(POLICY CMP0091)
     cmake_policy(SET CMP0091 NEW)
 endif()
 
-project(SCC_QT VERSION 2.0.0 LANGUAGES CXX)
+project(NSCC_QT VERSION 1.0.0 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -65,6 +65,7 @@ if(SCC_BUILD_GUI)
     find_package(Qt6 REQUIRED COMPONENTS Gui Widgets)
 
     add_executable(SCC WIN32
+        resources/nscc.rc
         src/main.cpp
         src/ui/MainWindow.cpp
         src/ui/LogView.cpp
@@ -91,6 +92,7 @@ if(SCC_BUILD_GUI)
     endif()
 
     set_target_properties(SCC PROPERTIES
+        OUTPUT_NAME "NSCC"
         WIN32_EXECUTABLE TRUE
         RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/bin
     )
@@ -120,7 +122,7 @@ if(SCC_BUILD_GUI)
 endif()
 
 # ---------------------------------------------------------------------------
-# 单文件分发器：将已部署的 SCC 运行目录嵌入一个无 Qt 依赖的启动器。
+# 单文件分发器：将已部署的 NSCC 运行目录嵌入一个无 Qt 依赖的启动器。
 # .rc 清单由 pack-single.ps1 生成，正常开发构建默认关闭。
 # ---------------------------------------------------------------------------
 set(SCC_BUILD_SINGLE_FILE OFF CACHE BOOL "构建自解压单文件 EXE")
@@ -135,6 +137,7 @@ if(SCC_BUILD_SINGLE_FILE)
     endif()
 
     add_executable(SCC_OneFile WIN32
+        resources/nscc.rc
         tools/single_file/Launcher.cpp
         ${SCC_SINGLE_FILE_RC}
     )
@@ -146,7 +149,7 @@ if(SCC_BUILD_SINGLE_FILE)
             "MultiThreaded$<$<CONFIG:Debug>:Debug>")
     endif()
     set_target_properties(SCC_OneFile PROPERTIES
-        OUTPUT_NAME "SCC-OneFile"
+        OUTPUT_NAME "NSCC-OneFile"
         RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/bin
     )
 endif()

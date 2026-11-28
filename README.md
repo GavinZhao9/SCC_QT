@@ -1,7 +1,10 @@
-# SCC_QT — 串口通讯工具（Qt 6 重构版）
+# NSCC_QT — NSCC-串口监视工具（Qt 6 重构版）
 
-本仓库是原 MFC 版 `SCC`（位于 `D:\prog\SCC\SCC`）的 Qt 6 重构实现。
-旧工程保持原样、不做修改，作为参照与回退版本。
+本仓库基于 [tyrhpx/SCC](https://github.com/tyrhpx/SCC.git) 进行 Qt 6 重构。
+
+- 当前版本：`V1.0.0`
+- 作者：Gavin Zhao
+- 邮箱：JUNEFT99@163.com
 
 ## 技术栈
 
@@ -11,7 +14,7 @@
 | 编译器 | MSVC 19.44（v143，x64） |
 | 构建 | CMake 3.31 + Ninja |
 | 串口 I/O | Win32 重叠 I/O（自管读线程） |
-| 配置 | QSettings NativeFormat → `HKCU\Software\WzmWorld\SCC` |
+| 配置 | QSettings NativeFormat → `HKCU\Software\WzmWorld\SCC`（沿用旧版，配置可直接继承） |
 | 发布 | 便携目录 + zip，或自解压单文件 EXE（约 27 MB） |
 
 > 串口层没有使用 `QSerialPort`：它无法设置 `ReadIntervalTimeout`（原版的 RTO 特性），
@@ -44,7 +47,7 @@
 
 | 区 | 高度 | 内容 |
 |---|---|---|
-| 标题栏（自绘、无边框） | 44px | 图标 + `SCC－串口监视工具` + Windows 三键 ─ □ ✕ |
+| 标题栏（自绘、无边框） | 44px | 图标 + `NSCC-串口监视工具` + Windows 三键 ─ □ ✕ |
 | 菜单栏 | 28px | 文件 / 编辑 / 视图 / 工具 / 添加校验 / 窗口 / 帮助 |
 | 顶部操作栏 | 44px | 纯图标按钮（开始/停止·暂停·清除·过滤│发送·循环·触发│A↓·A↑ … 保存最右），悬停 tooltip |
 | 紧凑连接栏 | 36px | 单行 COM / 波特率 / 校验 / 数据位 / 停止位 / RTO；控件按文本实测宽度 |
@@ -103,8 +106,8 @@
 .\build.ps1 -Config Debug   # Debug 构建
 .\build.ps1 -NoGui          # 只编核心库与自测
 
-.\pack.ps1                  # 生成 out\SCC-2.0.0-win64\ 和 .zip 便携包
-.\pack-single.ps1           # 生成 out\SCC-OneFile.exe（单文件分发）
+.\pack.ps1                  # 生成 out\NSCC-1.0.0-win64\ 和 .zip 便携包
+.\pack-single.ps1           # 生成 out\NSCC-OneFile.exe（单文件分发）
 ```
 
 > Windows PowerShell 5.1 可能禁止运行脚本，必要时先执行
@@ -112,22 +115,22 @@
 
 产物：
 
-- `build\bin\SCC.exe` — 主程序
+- `build\bin\NSCC.exe` — 主程序
 - `build\bin\scc_selftest.exe` — 控制台自测
-- `out\SCC-2.0.0-win64\` + `.zip` — 便携包（解压即用，无需安装 Qt）
-- `out\SCC-OneFile.exe` — 单个自解压分发包，包含主程序、Qt、插件和 VC++ 运行库
+- `out\NSCC-1.0.0-win64\` + `.zip` — 便携包（解压即用，无需安装 Qt）
+- `out\NSCC-OneFile.exe` — 单个自解压分发包，包含主程序、Qt、插件和 VC++ 运行库
 
-单文件版首次启动会解包到 `%LOCALAPPDATA%\SCC\Runtime\<版本标识>`，之后直接复用。
-发给其他人时只需要发送 `SCC-OneFile.exe`；程序仍从该 exe 启动，不会在桌面留下旁路文件。
+单文件版首次启动会解包到 `%LOCALAPPDATA%\NSCC\Runtime\<版本标识>`，之后直接复用。
+发给其他人时只需要发送 `NSCC-OneFile.exe`；程序仍从该 exe 启动，不会在桌面留下旁路文件。
 
 ## 自测与压测
 
 ```powershell
 .\build\bin\scc_selftest.exe        # 控制台输出
 .\build\bin\scc_uitest.exe          # GUI 主题热切换冒烟测试（不打开串口）
-.\build\bin\SCC.exe --selftest      # 结果写到 %TEMP%\scc_selftest.log
-.\build\bin\SCC.exe --ui-smoke      # 打开当前串口、发一帧、切主题/语言/界面比例并验证折叠后退出
-.\build\bin\SCC.exe --bench         # 吞吐压测
+.\build\bin\NSCC.exe --selftest     # 结果写到 %TEMP%\scc_selftest.log
+.\build\bin\NSCC.exe --ui-smoke     # 打开当前串口、发一帧、切主题/语言/界面比例并验证折叠后退出
+.\build\bin\NSCC.exe --bench        # 吞吐压测
 ```
 
 `build.ps1` 会自动运行核心自测与 GUI 主题冒烟测试；`--ui-smoke`

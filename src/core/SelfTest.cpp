@@ -200,7 +200,7 @@ int runSelfTest(bool verbose)
     g_total = 0;
     g_failed = 0;
 
-    std::printf("=== SCC_QT 核心自测 ===\n");
+    std::printf("=== NSCC_QT 核心自测 ===\n");
     testHexRoundTrip(verbose);
     testHexInvalid(verbose);
     testAsciiText(verbose);

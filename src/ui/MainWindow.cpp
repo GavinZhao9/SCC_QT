@@ -1,5 +1,6 @@
 #include "MainWindow.h"
 
+#include "AppInfo.h"
 #include "core/CheckSum.h"
 #include "core/Hex.h"
 #include "core/I18n.h"
@@ -73,8 +74,6 @@ constexpr int kMaxLogLines = 20000;
 constexpr int kFlushIntervalMs = 16;
 constexpr int kResizeBorder = 6;
 constexpr int kRecentMax = 10;
-
-const char* const kAppTitle = "SCC－串口监视工具";
 
 QString extractRtfText(const QByteArray& raw)
 {
@@ -178,7 +177,7 @@ MainWindow::MainWindow(QWidget* parent)
     m_sendSettings.rules.resize(10);
     m_filter.rules.resize(10);
     m_initialDir = QDir::homePath();
-    m_autoSave.directory = m_initialDir + QStringLiteral("/SCC");
+    m_autoSave.directory = m_initialDir + QStringLiteral("/NSCC");
     m_serial.setFlushInterval(kFlushIntervalMs);
 
     buildUi();
@@ -204,7 +203,7 @@ void MainWindow::buildUi()
     setWindowFlags(Qt::Window | Qt::FramelessWindowHint | Qt::WindowMinMaxButtonsHint);
     setAttribute(Qt::WA_StyledBackground, true);
     setObjectName(QStringLiteral("mainWindow"));
-    setWindowTitle(QString::fromUtf8(kAppTitle));
+    setWindowTitle(QString::fromUtf8(appinfo::Name));
     setWindowIcon(appicon::icon());
     resize(1280, 820);
     setMinimumSize(1040, 680);
@@ -216,7 +215,7 @@ void MainWindow::buildUi()
     rootLayout->setSpacing(0);
 
     m_titleBar = new TitleBar(central);
-    m_titleBar->setTitle(QString::fromUtf8(kAppTitle));
+    m_titleBar->setTitle(QString::fromUtf8(appinfo::Name));
     const qreal screenDpr =
         QGuiApplication::primaryScreen() != nullptr
             ? QGuiApplication::primaryScreen()->devicePixelRatio()
@@ -764,7 +763,7 @@ void MainWindow::buildMenus()
     // ---- 帮助 ----
     QMenu* helpMenu = m_menuBar->addMenu(QStringLiteral("帮助(&H)"));
     helpMenu->addAction(QStringLiteral("使用说明"), this, &MainWindow::onShowUsage);
-    helpMenu->addAction(QStringLiteral("关于 SCC(&A)…"), this, &MainWindow::onShowAbout);
+    helpMenu->addAction(QStringLiteral("关于 NSCC(&A)…"), this, &MainWindow::onShowAbout);
 }
 
 void MainWindow::buildActionRail()
@@ -1226,9 +1225,9 @@ void MainWindow::retranslate()
         onCursorInfo(m_lastCursorLine, m_lastCursorColumn);
 
     // 窗口标题 / 发报窗标题 / 占位提示
-    setWindowTitle(T(kAppTitle));
+    setWindowTitle(T(appinfo::Name));
     if (m_titleBar != nullptr)
-        m_titleBar->setTitle(T(kAppTitle));
+        m_titleBar->setTitle(T(appinfo::Name));
     if (auto* paneTitle = findChild<QLabel*>(QStringLiteral("paneTitle")))
         paneTitle->setText(T("发报窗"));
     if (m_send != nullptr && m_send->placeholderText().isEmpty() == false) {
@@ -2556,7 +2555,7 @@ void MainWindow::onOpenLog()
 {
     const QString path = QFileDialog::getOpenFileName(
         this, QStringLiteral("打开监视报文"), m_initialDir,
-        QStringLiteral("SCC 报文 (*.pcf *.txt *.rtf);;所有文件 (*.*)"));
+        QStringLiteral("NSCC 报文 (*.pcf *.txt *.rtf);;所有文件 (*.*)"));
     if (path.isEmpty())
         return;
 
@@ -2597,7 +2596,7 @@ void MainWindow::onSaveLogAs()
     const QString path = QFileDialog::getSaveFileName(
         this, QStringLiteral("保存监视报文"),
         m_initialDir + QLatin1Char('/') + defaultName,
-        QStringLiteral("SCC 报文 (*.pcf);;文本文件 (*.txt)"));
+        QStringLiteral("NSCC 报文 (*.pcf);;文本文件 (*.txt)"));
     if (path.isEmpty())
         return;
 
@@ -2647,7 +2646,7 @@ void MainWindow::onOpenSendFile()
         return;
     const QString path = QFileDialog::getOpenFileName(
         this, QStringLiteral("打开发送窗报文"), m_initialDir,
-        QStringLiteral("SCC 报文 (*.pcf *.txt);;所有文件 (*.*)"));
+        QStringLiteral("NSCC 报文 (*.pcf *.txt);;所有文件 (*.*)"));
     if (path.isEmpty())
         return;
     QFile file(path);
@@ -2666,7 +2665,7 @@ void MainWindow::onSaveSendFile()
         return;
     const QString path = QFileDialog::getSaveFileName(
         this, QStringLiteral("保存发送窗报文"), m_initialDir,
-        QStringLiteral("SCC 报文 (*.pcf);;文本文件 (*.txt)"));
+        QStringLiteral("NSCC 报文 (*.pcf);;文本文件 (*.txt)"));
     if (path.isEmpty())
         return;
     QFile file(path);
@@ -2837,21 +2836,31 @@ void MainWindow::onShowUsage()
 
 void MainWindow::onShowAbout()
 {
-    QMessageBox::about(
-        this, QStringLiteral("关于 SCC"),
+    const QString projectUrl = QString::fromLatin1(appinfo::ProjectUrl);
+    const QString email = QString::fromLatin1(appinfo::Email);
+    const QString body =
         QStringLiteral(
-            "<h3>SCC 串口监视工具 2.0</h3>"
+            "<h3>%1</h3>"
+            "<p><b>当前版本：</b>%2</p>"
+            "<p>基于 <a href=\"%3\">%3</a> 进行重构。</p>"
+            "<p><b>作者：</b>%4<br>"
+            "<b>邮箱：</b><a href=\"mailto:%5\">%5</a></p>"
             "<p>Qt 6 重构版，可用于同时监视多个串口并发送数据。</p>"
-            "<p>相对 1.x 的主要变化：</p>"
+            "<p>相对原版 1.x 的主要变化：</p>"
             "<ul>"
             "<li>日志满 20000 行自动淘汰最旧行，不再整屏清空</li>"
             "<li>接收数据批量刷新，高速数据下界面不卡顿</li>"
             "<li>队列代替跨线程裸指针，消除串包与崩溃</li>"
             "<li>十六进制解析带长度上限，4096 字节报文不再越界</li>"
             "<li>新增深色/浅色/跟随系统三种主题，可运行时切换</li>"
-            "<li>配置仍保存在 HKEY_CURRENT_USER\\Software\\WzmWorld\\SCC，旧配置可直接沿用</li>"
+            "<li>配置继续使用 HKEY_CURRENT_USER\\Software\\WzmWorld\\SCC，"
+            "原有配置可直接沿用</li>"
             "</ul>"
-            "<p>报文文件格式为 UTF-8 纯文本，旧 RTF 文件可导入（有损）。</p>"));
+            "<p>报文文件格式为 UTF-8 纯文本，旧 RTF 文件可导入（有损）。</p>")
+            .arg(QString::fromUtf8(appinfo::Name), QString::fromLatin1(appinfo::Version),
+                 projectUrl, QString::fromLatin1(appinfo::Author), email);
+    QMessageBox::about(
+        this, QStringLiteral("关于 NSCC"), body);
 }
 
 void MainWindow::showInfo(const QString& title, const QString& text)
