@@ -10,6 +10,9 @@
 #include <QTimer>
 #include <QWidget>
 
+#include <QFile>
+#include <QDir>
+
 namespace scc {
 namespace theme {
 
@@ -54,6 +57,10 @@ const TokenDef kTokens[] = {
     {"StateOk", StateOk},
     {"StateWarn", StateWarn},
     {"StateError", StateError},
+    {"GlyphFillHover", GlyphFillHover},
+    {"GlyphFillPressed", GlyphFillPressed},
+    {"DangerFill", DangerFill},
+    {"DangerFillPressed", DangerFillPressed},
     {"OverlayHover", OverlayHover},
     {"OverlayPressed", OverlayPressed},
 };
@@ -601,7 +608,7 @@ void ThemeManager::buildTokens()
     // 这里用一组低眩光中性灰，正文对比仍 ≥13:1。
     QColor* l = m_tokens[0];
     l[BgWindow] = QColor(0xd9, 0xdb, 0xe0);
-    l[BgChrome] = QColor(0xe9, 0xeb, 0xef);
+    l[BgChrome] = QColor(0xe6, 0xe9, 0xee);
     l[BgPanel] = QColor(0xf7, 0xf8, 0xfa);
     l[BgLog] = QColor(0xf3, 0xf4, 0xf6);
     l[BgField] = QColor(0xfd, 0xfd, 0xfe);
@@ -610,15 +617,19 @@ void ThemeManager::buildTokens()
     l[BgFieldDisabled] = QColor(0xef, 0xf0, 0xf2);
     l[BgMenu] = QColor(0xfb, 0xfb, 0xfc);
     l[BgMenuBorder] = QColor(0xc2, 0xc6, 0xcd);
-    l[BorderHairline] = QColor(0xd8, 0xda, 0xde);
-    l[BorderStrong] = QColor(0xbc, 0xc0, 0xc7);
-    l[BorderInput] = QColor(0xb9, 0xbd, 0xc5);
-    l[BorderBand] = QColor(0xd2, 0xd5, 0xdb);
-    l[BorderBandSoft] = QColor(0xe3, 0xe5, 0xea);
+    l[BorderHairline] = QColor(0xc6, 0xc9, 0xcf);
+    l[BorderStrong] = QColor(0xb4, 0xb8, 0xc0);
+    l[BorderInput] = QColor(0xa9, 0xae, 0xb8);
+    l[BorderBand] = QColor(0xcf, 0xd3, 0xda);
+    l[BorderBandSoft] = QColor(0xdc, 0xdf, 0xe5);
     l[TextPrimary] = QColor(0x17, 0x17, 0x1a);
-    l[TextSecondary] = QColor(0x4c, 0x4c, 0x55);
-    l[TextTertiary] = QColor(0x6b, 0x6b, 0x74);
+    l[TextSecondary] = QColor(0x3f, 0x3f, 0x49);
+    l[TextTertiary] = QColor(0x55, 0x55, 0x5f);
     l[TextDisabled] = QColor(0xa8, 0xa8, 0xb0);
+    l[GlyphFillHover] = QColor(0xd5, 0xda, 0xe2);
+    l[GlyphFillPressed] = QColor(0xc9, 0xcf, 0xd9);
+    l[DangerFill] = QColor(0xc4, 0x2b, 0x1c);
+    l[DangerFillPressed] = QColor(0xa3, 0x20, 0x15);
     l[Accent] = QColor(0x00, 0x71, 0xe3);
     l[AccentFill] = QColor(0x00, 0x71, 0xe3);
     l[AccentFillHover] = QColor(0x00, 0x68, 0xd0);
@@ -638,7 +649,7 @@ void ThemeManager::buildTokens()
     // ---- Dark ----
     QColor* d = m_tokens[1];
     d[BgWindow] = QColor(0x0a, 0x0a, 0x0c);
-    d[BgChrome] = QColor(0x23, 0x23, 0x27);
+    d[BgChrome] = QColor(0x26, 0x26, 0x2a);
     d[BgPanel] = QColor(0x16, 0x16, 0x1a);
     d[BgLog] = QColor(0x12, 0x12, 0x14);
     d[BgField] = QColor(0x2b, 0x2b, 0x31);
@@ -647,15 +658,19 @@ void ThemeManager::buildTokens()
     d[BgFieldDisabled] = QColor(0x24, 0x24, 0x29);
     d[BgMenu] = QColor(0x26, 0x26, 0x2b);
     d[BgMenuBorder] = QColor(0x3d, 0x3d, 0x44);
-    d[BorderHairline] = QColor(0x2b, 0x2b, 0x30);
-    d[BorderStrong] = QColor(0x3d, 0x3d, 0x44);
-    d[BorderInput] = QColor(0x44, 0x44, 0x4d);
-    d[BorderBand] = QColor(0x23, 0x23, 0x27);
-    d[BorderBandSoft] = QColor(0x26, 0x26, 0x2b);
+    d[BorderHairline] = QColor(0x48, 0x48, 0x4f);
+    d[BorderStrong] = QColor(0x4d, 0x4d, 0x55);
+    d[BorderInput] = QColor(0x5a, 0x5a, 0x64);
+    d[BorderBand] = QColor(0x26, 0x26, 0x2a);
+    d[BorderBandSoft] = QColor(0x2c, 0x2c, 0x31);
     d[TextPrimary] = QColor(0xf2, 0xf2, 0xf5);
-    d[TextSecondary] = QColor(0xa8, 0xa8, 0xb0);
-    d[TextTertiary] = QColor(0x82, 0x82, 0x8a);
+    d[TextSecondary] = QColor(0xc8, 0xc8, 0xd0);
+    d[TextTertiary] = QColor(0x9e, 0x9e, 0xa8);
     d[TextDisabled] = QColor(0x5c, 0x5c, 0x63);
+    d[GlyphFillHover] = QColor(0x3a, 0x3a, 0x42);
+    d[GlyphFillPressed] = QColor(0x47, 0x47, 0x4f);
+    d[DangerFill] = QColor(0xc4, 0x2b, 0x1c);
+    d[DangerFillPressed] = QColor(0xa3, 0x20, 0x15);
     d[Accent] = QColor(0x0a, 0x84, 0xff);
     d[AccentFill] = QColor(0x0a, 0x6c, 0xd6);
     d[AccentFillHover] = QColor(0x0d, 0x74, 0xe0);
@@ -809,7 +824,8 @@ void ThemeManager::apply()
 
     const bool dark = (variant() == Variant::Dark);
 
-    // 0) 字体：暗色背景上关闭亚像素抗锯齿，避免 ClearType 彩边把字糊出色晕
+    // 0) 字体：Latin 用 Segoe（12px 下 stem 均匀），CJK 逐字回退雅黑 UI；
+    //    暗色关闭亚像素抗锯齿，避免 ClearType 彩边把字糊出色晕
     const QFont::StyleStrategy strategy =
         dark ? QFont::NoSubpixelAntialias : QFont::PreferDefault;
 

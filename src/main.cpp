@@ -16,6 +16,7 @@
 
 #include <QFile>
 #include <QDir>
+
 namespace {
 
 // WIN32 子系统的程序没有 stdout。--selftest/--bench 时统一把结果写到

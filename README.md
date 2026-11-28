@@ -83,6 +83,10 @@
 
 ## 构建与打包
 
+> **注意**：改动 `theme::ColorId` 枚举（`Theme.h`）会改变 `ThemeManager` 的类布局，
+> 增量构建时旧 obj 不会重编，会出现启动即崩（0xC0000005 in Qt6Gui）。
+> 改完枚举请删掉 `build/` 做一次全量构建。
+
 ```powershell
 .\build.ps1                 # Release 构建 + 自动跑核心自测
 .\build.ps1 -Config Debug   # Debug 构建

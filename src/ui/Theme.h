@@ -53,6 +53,10 @@ enum ColorId {
     StateOk,
     StateWarn,
     StateError,
+    GlyphFillHover,
+    GlyphFillPressed,
+    DangerFill,
+    DangerFillPressed,
     OverlayHover,
     OverlayPressed,
     ColorIdCount

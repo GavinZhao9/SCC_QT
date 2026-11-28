@@ -9,6 +9,8 @@
 #include <QPainterPath>
 #include <QWindow>
 
+#include <cmath>
+
 namespace scc {
 
 namespace {
@@ -61,23 +63,34 @@ void WindowButton::paintEvent(QPaintEvent*)
     QPainter p(this);
     p.setRenderHint(QPainter::Antialiasing, true);
 
+    const theme::ThemeManager& tm = theme::ThemeManager::instance();
     const bool isClose = (m_kind == Close);
-    if (m_hover || isDown()) {
-        QColor bg = isClose ? QColor(0xE8, 0x11, 0x23) : QColor(255, 255, 255, 26);
-        if (isDown())
-            bg = isClose ? QColor(0xF1, 0x70, 0x7A) : QColor(255, 255, 255, 42);
+    const bool active = m_hover || isDown();
+
+    // 背景只在 hover/pressed 出现，且取主题 token：
+    // 之前用 rgba(255,255,255,26) 叠在浅色 chrome 上几乎不可见（1.02:1）
+    if (active) {
+        QColor bg;
+        if (isClose)
+            bg = isDown() ? tm.color(theme::DangerFillPressed) : tm.color(theme::DangerFill);
+        else
+            bg = isDown() ? tm.color(theme::GlyphFillPressed) : tm.color(theme::GlyphFillHover);
         p.setPen(Qt::NoPen);
         p.setBrush(bg);
         p.drawRect(rect());
     }
 
-    const QColor glyph = (isClose && (m_hover || isDown())) ? Qt::white : theme::textPrimary();
-    QPen pen(glyph, 1.1, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin);
+    const QColor glyph =
+        (isClose && active) ? tm.color(theme::OnAccent) : tm.color(theme::TextPrimary);
+    // 1.1px 落在像素中间会被 AA 摊成两行各 55%，峰值亮度只剩一半 → 固定 1.5
+    const qreal penWidth = qMax<qreal>(1.5, 1.2 * devicePixelRatioF());
+    QPen pen(glyph, penWidth, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin);
     p.setPen(pen);
     p.setBrush(Qt::NoBrush);
 
-    const QPointF c = QRectF(rect()).center();
-    const qreal h = 5.0;
+    // 字形中心吸附到半像素，保证笔画满覆盖
+    const QPointF c(std::floor(width() / 2.0) + 0.5, std::floor(height() / 2.0) + 0.5);
+    const qreal h = 6.0; // 12x12 字形区
 
     switch (m_kind) {
     case Minimize:
@@ -87,14 +100,14 @@ void WindowButton::paintEvent(QPaintEvent*)
         p.drawRoundedRect(QRectF(c.x() - h, c.y() - h, h * 2, h * 2), 1.5, 1.5);
         break;
     case Restore: {
-        const qreal s = 4.3;
-        p.drawRoundedRect(QRectF(c.x() - s + 1.2, c.y() - s - 0.0, s * 2 - 0.4, s * 2 - 0.4), 1.5,
-                          1.5);
-        QPainterPath front;
-        front.addRoundedRect(QRectF(c.x() - s - 1.0, c.y() - s + 1.4, s * 2 - 0.4, s * 2 - 0.4),
-                             1.5, 1.5);
-        p.fillPath(front, theme::chromeBg());
-        p.drawPath(front);
+        const qreal s = 4.8;
+        p.drawRoundedRect(QRectF(c.x() - s + 1.4, c.y() - s - 1.7, s * 2, s * 2), 1.5, 1.5);
+        const QColor fill =
+            active ? (isDown() ? tm.color(theme::GlyphFillPressed)
+                               : tm.color(theme::GlyphFillHover))
+                   : tm.color(theme::BgChrome);
+        p.setBrush(fill);
+        p.drawRoundedRect(QRectF(c.x() - s - 1.0, c.y() - s + 1.7, s * 2, s * 2), 1.5, 1.5);
         break;
     }
     case Close:

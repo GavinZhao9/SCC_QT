@@ -72,6 +72,7 @@ if(SCC_BUILD_GUI)
         src/ui/WindowChrome.cpp
         src/ui/Theme.cpp
         src/ui/ToolIcons.cpp
+        src/ui/PopupDownComboBox.h
     )
 
     find_package(Qt6 REQUIRED COMPONENTS PrintSupport)

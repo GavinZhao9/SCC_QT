@@ -5,6 +5,7 @@
 #include "core/PortParams.h"
 #include "core/Settings.h"
 #include "ui/AppIcon.h"
+#include "ui/PopupDownComboBox.h"
 #include "ui/SendPane.h"
 #include "ui/Theme.h"
 #include "ui/TitleBar.h"
@@ -54,6 +55,8 @@
 #  include <windowsx.h>
 #endif
 
+#include <QFile>
+#include <QDir>
 #include <QFile>
 #include <QDir>
 namespace scc {
@@ -180,7 +183,6 @@ MainWindow::MainWindow(QWidget* parent)
     buildStatusBar();
     connectSignals();
     loadSettings();
-    refreshComboPorts();
     loadPortConfig(m_curCom);
     refreshRecentMenu();
     refreshToolIcons();
@@ -317,6 +319,19 @@ void MainWindow::showEvent(QShowEvent* event)
 {
     QMainWindow::showEvent(event);
     applyRoundedCorners();
+
+    // 串口列表在窗口真正显示后再填充：构造期改 QComboBox 的
+    // enabled/currentIndex 会触发 QStyleSheetStyle 重抛光，Qt 6.8 下会崩。
+    static bool firstShow = true;
+    if (firstShow) {
+        firstShow = false;
+        QTimer::singleShot(0, this, [this] {
+            refreshComboPorts();
+            loadPortConfig(m_curCom);
+            updateUiState();
+            updateStatus();
+        });
+    }
 }
 
 void MainWindow::changeEvent(QEvent* event)
@@ -668,13 +683,13 @@ void MainWindow::buildConfigBar()
     layout->setContentsMargins(8, 2, 8, 2);
     layout->setSpacing(0);
 
-    m_portBox = new QComboBox(m_configBar);
-    m_baudBox = new QComboBox(m_configBar);
-    m_parityBox = new QComboBox(m_configBar);
-    m_dataBox = new QComboBox(m_configBar);
-    m_stopBox = new QComboBox(m_configBar);
-    m_rtoBox = new QComboBox(m_configBar);
-    m_flowBox = new QComboBox(m_configBar);
+    m_portBox = new PopupDownComboBox(m_configBar);
+    m_baudBox = new PopupDownComboBox(m_configBar);
+    m_parityBox = new PopupDownComboBox(m_configBar);
+    m_dataBox = new PopupDownComboBox(m_configBar);
+    m_stopBox = new PopupDownComboBox(m_configBar);
+    m_rtoBox = new PopupDownComboBox(m_configBar);
+    m_flowBox = new PopupDownComboBox(m_configBar);
 
     m_baudBox->addItems(params::baudNames());
     m_parityBox->addItems(params::parityNames());
@@ -687,7 +702,7 @@ void MainWindow::buildConfigBar()
         m_rtoBox->addItem(QString::number(params::rtoFromIndex(i)));
 
     // 串口列表由 refreshComboPorts() 按实际检测结果填充，不再固定 255 项
-    m_portBox->setMaxVisibleItems(16);
+    m_portBox->setMaxVisibleItems(8);
 
     m_baudBox->setCurrentIndex(params::baudIndex(115200));
 
@@ -858,7 +873,7 @@ void MainWindow::onThemeChanged()
         m_send->refreshPlaceholderTheme();
     }
     if (m_portBox != nullptr && !m_serial.isOpen(m_curCom))
-        refreshComboPorts(); // 串口项的置灰色依赖主题
+        refreshComboPorts();
     updateUiState();
     applyRoundedCorners();
 
@@ -906,9 +921,9 @@ void MainWindow::refreshToolIcons()
 
 void MainWindow::loadSettings()
 {
-    m_curCom = settings::getInt(QStringLiteral("Settings/COMHis"), 0);
+    m_curCom = settings::getInt(QStringLiteral("Settings/COMHis"), -1);
     if (m_curCom < 0 || m_curCom >= kPortCount)
-        m_curCom = 0;
+        m_curCom = -1;
 
     const int common = settings::has(QStringLiteral("Settings/Common"))
                            ? settings::getInt(QStringLiteral("Settings/Common"), 0)
@@ -1124,6 +1139,8 @@ void MainWindow::saveSettings()
 
 void MainWindow::loadPortConfig(int comNo)
 {
+    if (comNo < 0)
+        return;
     PortConfig cfg;
     const QString key = QStringLiteral("Settings/COM%1").arg(comNo + 1);
     const QString text = settings::getStr(key);
@@ -1145,6 +1162,8 @@ void MainWindow::loadPortConfig(int comNo)
 
 void MainWindow::storePortConfig(int comNo)
 {
+    if (comNo < 0)
+        return;
     const QString key = QStringLiteral("Settings/COM%1").arg(comNo + 1);
     settings::setStr(key, params::encodeConfig(currentPortConfigFromUi()));
     settings::sync();
@@ -1173,37 +1192,31 @@ void MainWindow::refreshComboPorts()
     for (const int comNo : ordered)
         m_portBox->addItem(SerialManager::comName(comNo), comNo);
 
-    // 配置里保存的串口若当前没检测到，仍列出但置灰并给 tooltip，
-    // 避免配置被悄悄改掉，也不撑坏 88px 的下拉框宽度
-    const bool savedMissing =
-        (m_curCom >= 0 && m_curCom < kPortCount && !ports.contains(m_curCom));
-    if (savedMissing) {
-        const int index = m_portBox->count();
-        m_portBox->addItem(SerialManager::comName(m_curCom), m_curCom);
-        if (QAbstractItemModel* model = m_portBox->model()) {
-            model->setData(model->index(index, 0),
-                           theme::ThemeManager::instance().color(theme::TextDisabled),
-                           Qt::ForegroundRole);
-        }
-        m_portBox->setItemData(index, QStringLiteral("该串口当前未被检测到"),
-                               Qt::ToolTipRole);
-    }
-
-    if (m_portBox->count() == 0) {
-        m_portBox->addItem(QStringLiteral("无可用串口"), -1);
-        m_portBox->setCurrentIndex(0);
+    if (ordered.isEmpty()) {
+        // 没有任何可用串口：下拉保持空白，不注入占位项
+        m_curCom = -1;
+        m_portBox->setCurrentIndex(-1);
         m_portBox->setEnabled(false);
         m_portBox->setToolTip(QStringLiteral("未检测到可用串口。插入设备后按 F7 刷新"));
+        loadPortConfig(m_curCom);
         return;
     }
 
+    // 保存的串口若已不存在，自动选中第一个真实端口
+    int target = -1;
     for (int i = 0; i < m_portBox->count(); ++i) {
         if (m_portBox->itemData(i).toInt() == m_curCom) {
-            m_portBox->setCurrentIndex(i);
+            target = i;
             break;
         }
     }
+    if (target < 0) {
+        target = 0;
+        m_curCom = m_portBox->itemData(0).toInt();
+    }
+    m_portBox->setCurrentIndex(target);
     m_portBox->setEnabled(!m_serial.isOpen(m_curCom));
+    loadPortConfig(m_curCom);
 
     QStringList names;
     for (const int comNo : ordered)
@@ -1230,18 +1243,21 @@ void MainWindow::applyFilterToLog()
 void MainWindow::updateUiState()
 {
     const bool open = m_serial.isOpen(m_curCom);
+    const bool hasPort = (m_curCom >= 0);
+
     m_openAction->setText(open ? QStringLiteral("关闭串口(&O)")
                                : QStringLiteral("打开串口(&O)"));
-    if (m_openAction->icon().isNull() || true)
-        m_openAction->setIcon(toolicons::icon(toolicons::Play,
-                                              theme::ThemeManager::instance().color(
-                                                  theme::TextPrimary)));
+    m_openAction->setIcon(toolicons::icon(
+        toolicons::Play, theme::ThemeManager::instance().color(theme::TextSecondary)));
+    m_openAction->setEnabled(open || hasPort);
+    m_openAction->setToolTip(hasPort ? QString()
+                                     : QStringLiteral("未检测到可用串口，按 F7 刷新"));
 
     m_sendLineAction->setEnabled(open);
-    m_defaultParamsAction->setEnabled(!open);
+    m_defaultParamsAction->setEnabled(!open && hasPort);
 
-    const bool editable = !open;
-    m_portBox->setEnabled(editable);
+    const bool editable = !open && hasPort;
+    m_portBox->setEnabled(!open);
     m_baudBox->setEnabled(editable);
     m_parityBox->setEnabled(editable);
     m_dataBox->setEnabled(editable);
@@ -1253,9 +1269,12 @@ void MainWindow::updateUiState()
 void MainWindow::updateStatus()
 {
     const bool open = m_serial.isOpen(m_curCom);
+    const bool hasPort = (m_curCom >= 0);
     QString state = QStringLiteral("idle");
     QString text = QStringLiteral("就绪");
-    if (m_logOptions.paused) {
+    if (!hasPort && !open) {
+        text = QStringLiteral("未选择串口");
+    } else if (m_logOptions.paused) {
         state = QStringLiteral("paused");
         text = QStringLiteral("已暂停");
     } else if (open) {
@@ -1312,11 +1331,20 @@ void MainWindow::onCursorInfo(int line, int column)
 
 void MainWindow::onPortBoxChanged(int index)
 {
-    if (index < 0)
+    if (index < 0) {
+        if (!m_serial.isOpen(m_curCom))
+            m_curCom = -1;
+        updateUiState();
+        updateStatus();
         return;
+    }
     const int comNo = m_portBox->itemData(index).toInt();
-    if (comNo < 0)
-        return; // "无可用串口" 占位项
+    if (comNo < 0) {
+        m_curCom = -1;
+        updateUiState();
+        updateStatus();
+        return;
+    }
 
     if (m_serial.isOpen(m_curCom))
         m_serial.close(m_curCom);
@@ -1329,6 +1357,11 @@ void MainWindow::onPortBoxChanged(int index)
 
 void MainWindow::onToggleOpen()
 {
+    if (m_curCom < 0) {
+        showInfo(QStringLiteral("打开串口失败"),
+                 QStringLiteral("未检测到可用串口。请插入设备后按 F7 刷新列表。"));
+        return;
+    }
     if (m_serial.isOpen(m_curCom)) {
         m_serial.close(m_curCom);
     } else {
